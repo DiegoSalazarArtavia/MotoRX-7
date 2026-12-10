@@ -1,2 +1,10 @@
-streamlit>=1.40
-pytest>=8.0
+# Aplicación (altair y pandas llegan con Streamlit)
+streamlit==1.68.0
+pandas==3.1.2
+
+# Pruebas
+pytest==9.2.0
+pytest-cov==7.1.0
+
+# Figuras
+matplotlib==3.11.2

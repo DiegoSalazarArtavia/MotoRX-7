@@ -1,0 +1,951 @@
+{
+ "version": 1,
+ "nombre": "Pequeño (20/5) · semilla 2026",
+ "semilla": 2026,
+ "configuracion": {
+  "actividades": 20,
+  "recursos": 5,
+  "dias": 5
+ },
+ "horizonte": [
+  "2027-01-11T08:00",
+  "2027-01-15T17:00"
+ ],
+ "recursos": [
+  {
+   "id": "R001",
+   "nombre": "Mecánico 1",
+   "tipo": "humano",
+   "capacidad": 1,
+   "costo_hora": 8500.0,
+   "habilidades": [
+    "aceite",
+    "alineación",
+    "electricidad"
+   ],
+   "disponibilidad": [
+    [
+     "2027-01-11T08:00",
+     "2027-01-11T12:00"
+    ],
+    [
+     "2027-01-11T13:00",
+     "2027-01-11T17:00"
+    ],
+    [
+     "2027-01-12T08:00",
+     "2027-01-12T12:00"
+    ],
+    [
+     "2027-01-12T13:00",
+     "2027-01-12T17:00"
+    ],
+    [
+     "2027-01-13T08:00",
+     "2027-01-13T12:00"
+    ],
+    [
+     "2027-01-13T13:00",
+     "2027-01-13T17:00"
+    ],
+    [
+     "2027-01-14T08:00",
+     "2027-01-14T12:00"
+    ],
+    [
+     "2027-01-14T13:00",
+     "2027-01-14T17:00"
+    ],
+    [
+     "2027-01-15T08:00",
+     "2027-01-15T12:00"
+    ],
+    [
+     "2027-01-15T13:00",
+     "2027-01-15T17:00"
+    ]
+   ],
+   "activo": true
+  },
+  {
+   "id": "R002",
+   "nombre": "Mecánico 2",
+   "tipo": "humano",
+   "capacidad": 1,
+   "costo_hora": 9250.0,
+   "habilidades": [
+    "frenos",
+    "inspección",
+    "suspensión"
+   ],
+   "disponibilidad": [
+    [
+     "2027-01-11T08:00",
+     "2027-01-11T12:00"
+    ],
+    [
+     "2027-01-11T13:00",
+     "2027-01-11T17:00"
+    ],
+    [
+     "2027-01-12T08:00",
+     "2027-01-12T12:00"
+    ],
+    [
+     "2027-01-12T13:00",
+     "2027-01-12T17:00"
+    ],
+    [
+     "2027-01-13T08:00",
+     "2027-01-13T12:00"
+    ],
+    [
+     "2027-01-13T13:00",
+     "2027-01-13T17:00"
+    ],
+    [
+     "2027-01-14T08:00",
+     "2027-01-14T12:00"
+    ],
+    [
+     "2027-01-14T13:00",
+     "2027-01-14T17:00"
+    ],
+    [
+     "2027-01-15T08:00",
+     "2027-01-15T12:00"
+    ],
+    [
+     "2027-01-15T13:00",
+     "2027-01-15T17:00"
+    ]
+   ],
+   "activo": true
+  },
+  {
+   "id": "R003",
+   "nombre": "Elevador 1",
+   "tipo": "equipo",
+   "capacidad": 1,
+   "costo_hora": 4750.0,
+   "habilidades": [
+    "elevación"
+   ],
+   "disponibilidad": [
+    [
+     "2027-01-11T08:00",
+     "2027-01-11T12:00"
+    ],
+    [
+     "2027-01-11T13:00",
+     "2027-01-11T17:00"
+    ],
+    [
+     "2027-01-12T08:00",
+     "2027-01-12T12:00"
+    ],
+    [
+     "2027-01-12T13:00",
+     "2027-01-12T17:00"
+    ],
+    [
+     "2027-01-13T08:00",
+     "2027-01-13T12:00"
+    ],
+    [
+     "2027-01-13T13:00",
+     "2027-01-13T17:00"
+    ],
+    [
+     "2027-01-14T08:00",
+     "2027-01-14T12:00"
+    ],
+    [
+     "2027-01-14T13:00",
+     "2027-01-14T17:00"
+    ],
+    [
+     "2027-01-15T08:00",
+     "2027-01-15T12:00"
+    ],
+    [
+     "2027-01-15T13:00",
+     "2027-01-15T17:00"
+    ]
+   ],
+   "activo": true
+  },
+  {
+   "id": "R004",
+   "nombre": "Estación de escaneo y alineación 2",
+   "tipo": "equipo",
+   "capacidad": 1,
+   "costo_hora": 5750.0,
+   "habilidades": [
+    "alineación 3d",
+    "escaneo"
+   ],
+   "disponibilidad": [
+    [
+     "2027-01-11T08:00",
+     "2027-01-11T12:00"
+    ],
+    [
+     "2027-01-11T13:00",
+     "2027-01-11T17:00"
+    ],
+    [
+     "2027-01-12T08:00",
+     "2027-01-12T12:00"
+    ],
+    [
+     "2027-01-12T13:00",
+     "2027-01-12T17:00"
+    ],
+    [
+     "2027-01-13T08:00",
+     "2027-01-13T12:00"
+    ],
+    [
+     "2027-01-13T13:00",
+     "2027-01-13T17:00"
+    ],
+    [
+     "2027-01-14T08:00",
+     "2027-01-14T12:00"
+    ],
+    [
+     "2027-01-14T13:00",
+     "2027-01-14T17:00"
+    ],
+    [
+     "2027-01-15T08:00",
+     "2027-01-15T12:00"
+    ],
+    [
+     "2027-01-15T13:00",
+     "2027-01-15T17:00"
+    ]
+   ],
+   "activo": true
+  },
+  {
+   "id": "R005",
+   "nombre": "Bahía mixta 1",
+   "tipo": "unidad operativa",
+   "capacidad": 3,
+   "costo_hora": 2750.0,
+   "habilidades": [
+    "inspección",
+    "servicio general"
+   ],
+   "disponibilidad": [
+    [
+     "2027-01-11T08:00",
+     "2027-01-11T12:00"
+    ],
+    [
+     "2027-01-11T13:00",
+     "2027-01-11T17:00"
+    ],
+    [
+     "2027-01-12T08:00",
+     "2027-01-12T12:00"
+    ],
+    [
+     "2027-01-12T13:00",
+     "2027-01-12T17:00"
+    ],
+    [
+     "2027-01-13T08:00",
+     "2027-01-13T12:00"
+    ],
+    [
+     "2027-01-13T13:00",
+     "2027-01-13T17:00"
+    ],
+    [
+     "2027-01-14T08:00",
+     "2027-01-14T12:00"
+    ],
+    [
+     "2027-01-14T13:00",
+     "2027-01-14T17:00"
+    ],
+    [
+     "2027-01-15T08:00",
+     "2027-01-15T12:00"
+    ],
+    [
+     "2027-01-15T13:00",
+     "2027-01-15T17:00"
+    ]
+   ],
+   "activo": true
+  }
+ ],
+ "actividades": [
+  {
+   "id": "A001",
+   "descripcion": "Revisión de frenos · vehículo 1",
+   "duracion": 135,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-11T08:00",
+   "fecha_limite": "2027-01-11T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "frenos"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A002",
+   "descripcion": "Cambio de aceite · vehículo 1",
+   "duracion": 45,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-11T08:00",
+   "fecha_limite": "2027-01-11T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "aceite"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A003",
+   "descripcion": "Diagnóstico eléctrico · vehículo 2",
+   "duracion": 90,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-12T13:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "electricidad"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "escaneo"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A004",
+   "descripcion": "Alineación · vehículo 2",
+   "duracion": 75,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-12T13:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "alineación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "alineación 3d"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A003"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A005",
+   "descripcion": "Diagnóstico eléctrico · vehículo 3",
+   "duracion": 90,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-13T13:00",
+   "fecha_limite": "2027-01-15T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "electricidad"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "escaneo"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A006",
+   "descripcion": "Reparación de suspensión · vehículo 3",
+   "duracion": 210,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-13T13:00",
+   "fecha_limite": "2027-01-15T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "suspensión"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A005"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A007",
+   "descripcion": "Inspección final · vehículo 3",
+   "duracion": 30,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-13T13:00",
+   "fecha_limite": "2027-01-15T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "inspección"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "inspección"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A005",
+    "A006"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A008",
+   "descripcion": "Alineación · vehículo 4",
+   "duracion": 75,
+   "prioridad": "alta",
+   "inicio_permitido": "2027-01-12T08:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "alineación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "alineación 3d"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A009",
+   "descripcion": "Reparación de suspensión · vehículo 4",
+   "duracion": 210,
+   "prioridad": "alta",
+   "inicio_permitido": "2027-01-12T08:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "suspensión"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A008"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A010",
+   "descripcion": "Reparación de suspensión · vehículo 5",
+   "duracion": 210,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-11T13:00",
+   "fecha_limite": "2027-01-13T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "suspensión"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A011",
+   "descripcion": "Cambio de aceite · vehículo 5",
+   "duracion": 60,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-11T13:00",
+   "fecha_limite": "2027-01-13T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "aceite"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A010"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A012",
+   "descripcion": "Diagnóstico eléctrico · vehículo 5",
+   "duracion": 60,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-11T13:00",
+   "fecha_limite": "2027-01-13T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "electricidad"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "escaneo"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A013",
+   "descripcion": "Inspección final · vehículo 5",
+   "duracion": 45,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-11T13:00",
+   "fecha_limite": "2027-01-13T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "inspección"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "inspección"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A010",
+    "A011",
+    "A012"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A014",
+   "descripcion": "Reparación de suspensión · vehículo 6",
+   "duracion": 210,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-12T08:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "suspensión"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A015",
+   "descripcion": "Diagnóstico eléctrico · vehículo 6",
+   "duracion": 90,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-12T08:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "electricidad"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "escaneo"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A014"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A016",
+   "descripcion": "Alineación · vehículo 6",
+   "duracion": 45,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-12T08:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "alineación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "alineación 3d"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A017",
+   "descripcion": "Inspección final · vehículo 6",
+   "duracion": 30,
+   "prioridad": "media",
+   "inicio_permitido": "2027-01-12T08:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "inspección"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "inspección"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A014",
+    "A015",
+    "A016"
+   ],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A018",
+   "descripcion": "Alineación · vehículo 7",
+   "duracion": 60,
+   "prioridad": "crítica",
+   "inicio_permitido": "2027-01-13T13:00",
+   "fecha_limite": "2027-01-14T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "alineación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "alineación 3d"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A019",
+   "descripcion": "Alineación · vehículo 8",
+   "duracion": 45,
+   "prioridad": "alta",
+   "inicio_permitido": "2027-01-13T08:00",
+   "fecha_limite": "2027-01-13T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "vehículos híbridos"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "alineación 3d"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [],
+   "estado": "pendiente"
+  },
+  {
+   "id": "A020",
+   "descripcion": "Reparación de suspensión · vehículo 8",
+   "duracion": 240,
+   "prioridad": "alta",
+   "inicio_permitido": "2027-01-13T08:00",
+   "fecha_limite": "2027-01-13T17:00",
+   "requisitos": [
+    {
+     "tipo": "humano",
+     "habilidades": [
+      "suspensión"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "equipo",
+     "habilidades": [
+      "elevación"
+     ],
+     "cantidad": 1
+    },
+    {
+     "tipo": "unidad operativa",
+     "habilidades": [
+      "servicio general"
+     ],
+     "cantidad": 1
+    }
+   ],
+   "dependencias": [
+    "A019"
+   ],
+   "estado": "pendiente"
+  }
+ ]
+}

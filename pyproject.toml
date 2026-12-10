@@ -1,0 +1,9 @@
+[project]
+name = "plan-motorx-7"
+version = "1.0.0"
+description = "Planificación y optimización de recursos de un taller mecánico"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

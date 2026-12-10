@@ -1,1 +1,1 @@
-"""Interfaz Streamlit. Solo llama a los demás módulos; no contiene lógica de negocio."""
+"""Interfaz mínima. Es la única capa que conoce Streamlit."""

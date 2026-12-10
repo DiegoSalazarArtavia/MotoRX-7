@@ -1,29 +1,8 @@
-"""Punto de entrada. Ejecutar con: streamlit run app.py"""
+"""Punto de entrada: streamlit run app.py"""
 
-import streamlit as st
-
-from motorx7.interfaz import secciones
-
-SECCIONES = {
-    "Escenarios": secciones.escenarios,
-    "Recursos": secciones.recursos,
-    "Actividades": secciones.actividades,
-    "Validar": secciones.validar,
-    "Algoritmo inicial": secciones.algoritmo_inicial,
-    "Algoritmo genético": secciones.algoritmo_genetico,
-    "Análisis funcional": secciones.analisis_funcional,
-    "Secuencial vs. paralelo": secciones.paralelo,
-    "Comparación": secciones.comparacion,
-    "Historial": secciones.historial,
-}
-
-
-def main() -> None:
-    st.set_page_config(page_title="Plan MotoRX-7", layout="wide")
-    st.sidebar.title("Plan MotoRX-7")
-    opcion = st.sidebar.radio("Menú principal", list(SECCIONES))
-    SECCIONES[opcion]()
-
-
+# La condición es indispensable: en Windows cada proceso trabajador vuelve a importar este
+# archivo (con otro __name__) y no debe dibujar la interfaz.
 if __name__ == "__main__":
+    from motorx7.interfaz.principal import main
+
     main()

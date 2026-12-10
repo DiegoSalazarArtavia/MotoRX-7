@@ -27,10 +27,11 @@ En Linux o macOS use `python3.12 -m venv .venv` y `.venv/bin/python` en lugar de
 
 Se abre en <http://localhost:8501>. Los datos se guardan en `datos/motorx7.db`.
 
-Recorrido sugerido (el menú está en ese mismo orden):
+La página **Inicio** guía paso a paso. Recorrido completo, en el orden del menú:
 
-1. **Escenarios**: «Usar caso de demostración», o generar Pequeño, Mediano o Grande con una semilla.
-2. **Recursos** y **Actividades**: consultar, crear, editar, desactivar o eliminar.
+1. **Escenarios**: «Usar caso de demostración», generar Pequeño, Mediano o Grande con una semilla, o crear un taller vacío.
+2. **Recursos** y **Actividades**: consultar, crear, editar, desactivar o eliminar. «Guardar escenario», en el menú
+   lateral, conserva los cambios.
 3. **Algoritmo inicial**: ejecutar; el resultado se guarda con un ID (E001).
 4. **Validar planificación**: se puede editar la tabla para provocar un conflicto y ver qué regla lo detecta.
 5. **Optimización genética**: ajustar parámetros y ejecutar.
@@ -64,7 +65,7 @@ Con las mismas semillas se repiten los planes, los costos y las aptitudes. Los t
 | `motorx7/` | Código: dominio, reglas, algoritmos, funcional, paralelismo, persistencia, escenarios, interfaz |
 | `tests/` | Pruebas automatizadas |
 | `experimentos/` | Programas de medición y resultados |
-| `datos/escenarios/` | Escenarios de ejemplo en JSON (se pueden importar desde la interfaz) |
+| `datos/escenarios/` | Escenarios de ejemplo en JSON (se importan en Escenarios → Opciones avanzadas) |
 | `docs/` | [Documentación técnica](docs/documentacion_tecnica.md), [guía de defensa](docs/guia_defensa.md), artículo y evidencias |
 
 ## Organización del equipo

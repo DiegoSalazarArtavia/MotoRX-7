@@ -133,7 +133,14 @@ suma SHA-256 que permite detectar alteraciones al abrirla. Los ID (E001, S001) n
 Los escenarios se importan y exportan en JSON. Al importar se informan todos los errores encontrados y no se carga nada
 si hay alguno.
 
-## 9. Trazabilidad
+## 9. Interfaz
+
+`principal.py` arma el menú y muestra los errores del dominio. `pagina_inicio.py` guía al usuario, `paginas_datos.py`
+administra escenarios, recursos y actividades, y `paginas_procesos.py` ejecuta y compara. `formularios.py` contiene las
+conversiones y sugerencias (horarios predefinidos, siguiente ID, habilidades conocidas) sin usar Streamlit, para poder
+probarlas aparte. Los formularios no validan por su cuenta: crean las entidades y muestran el error que estas lanzan.
+
+## 10. Trazabilidad
 
 | Requisito | Código | Pruebas |
 |---|---|---|

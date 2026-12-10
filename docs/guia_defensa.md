@@ -21,7 +21,7 @@ propuesta) y todos deben poder responder las preguntas de abajo.
    veces, en el elevador y en la bahía general, con las actividades implicadas y el tramo exacto (09:00–10:00).
 4. **Optimización genética** → Ejecutar. Retraso 0 con el mismo costo: hizo primero el trabajo corto.
 5. **Comparación de resultados** → Comparar.
-6. **Escenarios** → generar Mediano, semilla 2026. **Secuencial y paralelo** → 1000 evaluaciones, 4 procesos. Repetir con
+6. **Escenarios** → «Datos al azar» → generar Mediano, semilla 2026. **Secuencial y paralelo** → 1000 evaluaciones, 4 procesos. Repetir con
    el Pequeño y 100 evaluaciones para mostrar que ahí el paralelo pierde.
 7. **Historial** → cerrar la aplicación, abrirla, mostrar E001 y usar «Ejecutar de nuevo».
 
@@ -67,5 +67,5 @@ y la población y las generaciones son las mismas.
 
 1. Agregar una regla que prohíba iniciar trabajos después de las 16:00.
 2. Cambiar los pesos de la aptitud para que el costo pese 0,60 y explicar qué cambia.
-3. Crear un ciclo de dependencias desde la interfaz y leer el mensaje.
+3. Crear un ciclo desde la interfaz: en el caso de demostración, editar A003 para que espere a A005, y leer el mensaje.
 4. Explicar línea por línea `Agenda.buscar` y `cruzar`.

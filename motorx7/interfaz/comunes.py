@@ -34,10 +34,21 @@ def usar_escenario(escenario: Escenario, mensaje: str) -> None:
     avisar(mensaje)
 
 
+def ir_a(pagina: str) -> None:
+    """Cambia de página; debe usarse como on_click, antes de que se dibuje el menú."""
+    st.session_state["pagina"] = pagina
+
+
 def avisar(mensaje: str) -> None:
-    """Deja un mensaje de éxito que sobrevive a la recarga de la página."""
+    """Deja un mensaje de éxito que sobrevive a la recarga de la página y reinicia los formularios."""
     st.session_state["aviso"] = mensaje
+    st.session_state["version"] = version_formularios() + 1
     st.rerun()
+
+
+def version_formularios() -> int:
+    """Forma parte de la clave de cada campo: al cambiar, los campos vuelven a su valor inicial."""
+    return st.session_state.get("version", 0)
 
 
 def mostrar_aviso() -> None:
@@ -49,6 +60,7 @@ def exigir_escenario() -> Escenario:
     escenario = escenario_actual()
     if escenario is None:
         st.warning("Debe cargar o generar un escenario")
+        st.button("Ir a Escenarios", on_click=ir_a, args=("Escenarios",), key="ir_escenarios")
         st.stop()
     return escenario
 

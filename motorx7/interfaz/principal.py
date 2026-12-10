@@ -8,9 +8,11 @@ from motorx7.dominio import ErrorMotoRX7
 
 from . import paginas_datos as datos
 from . import paginas_procesos as procesos
-from .comunes import escenario_actual, mostrar_aviso
+from .comunes import avisar, escenario_actual, mostrar_aviso, repositorio
+from .pagina_inicio import pagina_inicio
 
 PAGINAS = {
+    "Inicio": pagina_inicio,
     "Escenarios": datos.pagina_escenarios,
     "Recursos": datos.pagina_recursos,
     "Actividades": datos.pagina_actividades,
@@ -32,9 +34,13 @@ def main() -> None:
     escenario = escenario_actual()
     st.sidebar.divider()
     st.sidebar.caption(f"Escenario activo: {escenario.nombre if escenario else 'ninguno'}")
+    guardar = escenario is not None and st.sidebar.button(
+        "Guardar escenario", key="guardar_escenario", help="Conserva los cambios de recursos y actividades")
     st.title(pagina)
     mostrar_aviso()
     try:
+        if guardar:
+            avisar(f"Escenario guardado con ID {repositorio().guardar_escenario(escenario)}")
         PAGINAS[pagina]()
     except ErrorMotoRX7 as error:
         st.error(str(error))

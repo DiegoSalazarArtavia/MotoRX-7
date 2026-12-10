@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from motorx7.algoritmos import Criterio, ParametrosGeneticos, PlanificadorGenetico, PlanificadorInicial
-from motorx7.dominio import Asignacion, Escenario, Intervalo, Planificacion
+from motorx7.dominio import Asignacion, Escenario, Planificacion
 from motorx7.funcional import imperativas, transformaciones as fn
 from motorx7.funcional.metricas import comparar
 from motorx7.paralelismo import (
@@ -30,7 +30,7 @@ from .comunes import (
     repositorio,
     tabla,
 )
-from .formularios import leer_lista
+from .formularios import intervalo_de_fila, leer_lista
 
 
 def pagina_validar() -> None:
@@ -52,7 +52,7 @@ def pagina_validar() -> None:
             st.warning("Se ignoraron filas incompletas.")
         plan = Planificacion(tuple(
             Asignacion(str(f["Actividad"]).strip(), tuple(leer_lista(f["Recursos"])),
-                       Intervalo(pd.Timestamp(f["Inicio"]).to_pydatetime(), pd.Timestamp(f["Fin"]).to_pydatetime()))
+                       intervalo_de_fila(f))
             for f in filas.to_dict("records")), ejecucion.plan.pendientes)
         mostrar_informe(motor.validar(escenario, plan))
 

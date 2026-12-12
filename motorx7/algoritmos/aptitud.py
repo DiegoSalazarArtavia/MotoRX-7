@@ -1,81 +1,61 @@
-"""Función de aptitud (se maximiza).
+"""Función de aptitud: una nota de 0 a 1 para cada plan. Más alta es mejor.
 
-Para cada actividad i pendiente de planificar, con p_i = peso de su prioridad:
+    aptitud = 1 - (0.60 * A + 0.25 * R + 0.15 * C)
 
-    F = 1 - ( wA * A + wR * R + wC * C ) / (wA + wR + wC)
+    A = parte de las actividades que quedó sin asignar (pesada por prioridad)
+    R = parte de retraso (pesada por prioridad)
+    C = costo del plan dividido entre el costo más alto posible
 
-    A = suma p_i * [i sin asignar]           / suma p_i
-    R = suma p_i * (1 si sin asignar, si no min(1, retraso_i / horizonte)) / suma p_i
-    C = suma (tope_i si sin asignar, si no costo_i) / suma tope_i
+Una actividad sin asignar cuenta como el peor caso en las tres partes: no asignada,
+con el retraso máximo y con el costo máximo. Así nunca conviene dejar trabajo sin hacer.
 
-«tope_i» es el costo de i con sus recursos compatibles más caros. Una actividad sin
-asignar recibe el peor valor posible en los tres términos, de modo que, si el resto del
-plan no cambia, asignarla nunca empeora F: no se puede aparentar ahorro omitiendo trabajo.
-
-Un plan con violaciones duras no se puntúa con la fórmula: recibe -(cantidad de
-violaciones), siempre menor que cualquier plan factible (0 <= F <= 1).
+Un plan que rompe reglas duras recibe una nota negativa: menos la cantidad de violaciones.
 """
 
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass
+from motorx7.dominio import Actividad, Escenario, Informe, Planificacion
 
-from motorx7.dominio import ErrorValidacion, Escenario, Informe, Planificacion
-
-
-@dataclass(frozen=True, slots=True)
-class Pesos:
-    asignacion: float = 0.60
-    retraso: float = 0.25
-    costo: float = 0.15
-
-    def __post_init__(self) -> None:
-        valores = (self.asignacion, self.retraso, self.costo)
-        if any(not math.isfinite(v) or v < 0 for v in valores):
-            raise ErrorValidacion("pesos", "deben ser números mayores o iguales a 0")
-        if self.asignacion == 0:
-            raise ErrorValidacion("pesos", "el peso de asignación debe ser mayor que 0")
+PESO_ASIGNACION = 0.60
+PESO_RETRASO = 0.25
+PESO_COSTO = 0.15
 
 
-class FuncionAptitud:
-    """Precalcula los valores de referencia del escenario, que no cambian entre individuos."""
+def costo_maximo(escenario: Escenario, actividad: Actividad) -> float:
+    """Lo más caro que podría costar la actividad: con los recursos compatibles más caros."""
+    total = 0.0
+    for requisito in actividad.requisitos:
+        tarifas = [r.costo_hora for r in escenario.recursos_activos() if requisito.acepta(r)]
+        total += requisito.cantidad * max(tarifas, default=0) * actividad.duracion / 60
+    return total
 
-    def __init__(self, escenario: Escenario, pesos: Pesos = Pesos()) -> None:
-        self._escenario = escenario
-        self._pesos = pesos
-        self._horizonte = escenario.horizonte.minutos
-        activos = escenario.recursos_activos()
-        mas_caro = max((r.costo_hora for r in activos), default=0.0)
-        self._prioridad: dict[str, int] = {}
-        self._tope: dict[str, float] = {}
-        for a in escenario.actividades_pendientes():
-            self._prioridad[a.id] = a.prioridad.peso
-            tarifas = (max((r.costo_hora for r in activos if q.acepta(r)), default=mas_caro) for q in a.plazas)
-            self._tope[a.id] = sum(tarifas) * a.duracion / 60
-        self._total_prioridad = sum(self._prioridad.values())
-        self._total_tope = sum(self._tope.values())
 
-    def __call__(self, plan: Planificacion, informe: Informe) -> float:
-        if not informe.factible:
-            return -float(len(informe.incidencias))
-        if not self._total_prioridad:
-            return 1.0
-        recursos = self._escenario.recursos
-        retrasos = {r.actividad_id: r.minutos for r in informe.retrasos}
-        sin_asignar = float(self._total_prioridad)
-        retraso = float(self._total_prioridad)
-        costo = self._total_tope
-        for s in plan.asignaciones:
-            peso = self._prioridad.get(s.actividad_id)
-            if peso is None:
-                continue
-            sin_asignar -= peso
-            retraso -= peso * (1 - min(1.0, retrasos.get(s.actividad_id, 0) / self._horizonte))
-            costo -= self._tope[s.actividad_id] - sum(
-                recursos[r].costo_de(s.intervalo.minutos) for r in s.recursos)
-        w = self._pesos
-        penalizacion = (w.asignacion * sin_asignar / self._total_prioridad
-                        + w.retraso * retraso / self._total_prioridad
-                        + w.costo * (costo / self._total_tope if self._total_tope else 0.0))
-        return min(1.0, max(0.0, 1 - penalizacion / (w.asignacion + w.retraso + w.costo)))
+def calcular_aptitud(escenario: Escenario, plan: Planificacion, informe: Informe) -> float:
+    if not informe.factible:
+        return -len(informe.incidencias)
+    actividades = escenario.actividades_pendientes()
+    if not actividades:
+        return 1.0
+    asignadas = {s.actividad_id: s for s in plan.asignaciones}
+    retrasos = {r.actividad_id: r.minutos for r in informe.retrasos}
+    horizonte = escenario.horizonte.minutos
+
+    peso_total = sum(a.prioridad.peso for a in actividades)
+    sin_asignar = retraso = costo = costo_tope = 0.0
+    for a in actividades:
+        peso = a.prioridad.peso
+        tope = costo_maximo(escenario, a)
+        costo_tope += tope
+        if a.id not in asignadas:
+            sin_asignar += peso
+            retraso += peso
+            costo += tope
+        else:
+            s = asignadas[a.id]
+            retraso += peso * min(1, retrasos.get(a.id, 0) / horizonte)
+            costo += sum(escenario.recurso(r).costo(s.intervalo.minutos) for r in s.recursos)
+
+    a_parte = sin_asignar / peso_total
+    r_parte = retraso / peso_total
+    c_parte = costo / costo_tope if costo_tope else 0
+    return 1 - (PESO_ASIGNACION * a_parte + PESO_RETRASO * r_parte + PESO_COSTO * c_parte)

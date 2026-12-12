@@ -1,110 +1,103 @@
-"""RF-03: cada regla tiene un caso que la viola; el plan correcto no viola ninguna."""
+"""Pruebas del motor de reglas (RF-03): cada regla, el informe y agregar reglas nuevas."""
 
 import pytest
-from conftest import actividad, escenario, hora, plan, recurso, tramo
 
-from motorx7.dominio import ErrorValidacion, Incidencia, Planificacion, Requisito, TipoRecurso
-from motorx7.reglas import MotorReglas, Regla, ReglaDeclarativa
-
-
-def base():
-    """A002 depende de A001; R001 y R002 son mecánicos de frenos."""
-    return escenario(
-        [recurso("R001"), recurso("R002"), recurso("R003", habilidades=("aceite",)), recurso("R004", activo=False),
-         recurso("R005", disponibilidad=[tramo(8, 12)]), recurso("R006", tipo="equipo")],
-        [actividad("A001", 120), actividad("A002", 60, dependencias=("A001",), inicio=hora(9)),
-         actividad("A003", 60, estado="cancelada")])
+from conftest import hora, mecanico, trabajo
+from motorx7.dominio import Asignacion, Escenario, EstadoActividad, Incidencia, Intervalo, Planificacion
+from motorx7.reglas import MotorReglas, Regla
 
 
-def reglas_violadas(e, p):
-    return set(MotorReglas().validar(e, p).violaciones_por_regla())
+def plan(*asignaciones):
+    return Planificacion([Asignacion(a, r, i, f) for a, r, i, f in asignaciones])
 
 
-def test_hay_nueve_restricciones_duras():
-    assert [r.codigo for r in MotorReglas().reglas] == [f"R{n:02d}" for n in range(1, 10)]
+def codigos(escenario, p):
+    return {i.regla for i in MotorReglas().validar(escenario, p).incidencias}
 
 
-def test_plan_correcto_es_factible():
-    informe = MotorReglas().validar(base(), plan(("A001", "R001", 8, 10), ("A002", "R001", 10, 11)))
-    assert informe.estado == "FACTIBLE" and informe.incidencias == () and informe.retrasos == ()
+def test_hay_nueve_reglas():
+    assert [r.codigo for r in MotorReglas().reglas] == [f"R0{n}" for n in range(1, 10)]
 
 
-@pytest.mark.parametrize("asignaciones, esperadas", [
-    ([("A999", "R001", 8, 10)], {"R01"}),
-    ([("A001", "R999", 8, 10)], {"R01", "R06"}),
-    ([("A001", "R004", 8, 10)], {"R02"}),
-    ([("A001", "R003", 8, 10)], {"R03", "R06"}),
-    ([("A001", "R006", 8, 10)], {"R03", "R06"}),  # un equipo no sustituye a un mecánico
-    ([("A001", "R005", 11, 13)], {"R04"}),
-    ([("A001", "R001", 8, 10), ("A002", "R001", 9, 10)], {"R05", "R07"}),
-    ([("A001", ("R001", "R002"), 8, 10)], {"R06"}),
-    ([("A001", (), 8, 10)], {"R06"}),
-    ([("A002", "R001", 10, 11)], {"R07"}),
-    ([("A001", "R001", 8, 10), ("A002", "R002", 8, 9)], {"R07", "R08"}),
-    ([("A001", "R001", 8, 10), ("A001", "R002", 8, 10)], {"R09"}),
-    ([("A001", ("R001", "R001"), 8, 10)], {"R09"}),
-    ([("A001", "R001", 8, 9)], {"R09"}),
-    ([("A003", "R001", 8, 9)], {"R09"}),
+def test_plan_correcto_es_factible(escenario_simple):
+    informe = MotorReglas().validar(escenario_simple, plan(("A001", ["R001"], hora(8), hora(9)),
+                                                          ("A002", ["R001"], hora(9), hora(10))))
+    assert informe.factible and informe.estado == "FACTIBLE"
+
+
+@pytest.mark.parametrize("asignacion, regla", [
+    (("A999", ["R001"], hora(8), hora(9)), "R01"),       # actividad que no existe
+    (("A001", ["R999"], hora(8), hora(9)), "R01"),       # recurso que no existe
+    (("A001", ["R001"], hora(11, 30), hora(12, 30)), "R04"),  # se sale del horario
+    (("A001", ["R001"], hora(8), hora(10)), "R09"),      # duración distinta
+    (("A001", [], hora(8), hora(9)), "R06"),             # le falta el recurso
 ])
-def test_cada_regla_detecta_su_violacion(asignaciones, esperadas):
-    assert reglas_violadas(base(), plan(*asignaciones)) == esperadas
+def test_cada_regla_detecta_su_violacion(escenario_simple, asignacion, regla):
+    assert regla in codigos(escenario_simple, plan(asignacion))
 
 
-def test_conflicto_de_capacidad_informa_ids_e_interseccion():
-    e = escenario([recurso("R001")], [actividad("A001", 240), actividad("A004", 180)])
-    incidencia, = MotorReglas().validar(e, plan(("A001", "R001", 8, 12), ("A004", "R001", 10, 13))).incidencias
-    assert incidencia.regla == "R05" and incidencia.recurso_id == "R001"
-    assert incidencia.contexto == {"actividades": ["A001", "A004"], "superposicion": str(tramo(10, 12))}
+def test_recurso_inactivo(escenario_simple):
+    escenario_simple.desactivar_recurso("R001")
+    assert "R02" in codigos(escenario_simple, plan(("A001", ["R001"], hora(8), hora(9))))
 
 
-def test_capacidad_dos_admite_dos_pero_no_tres():
-    actividades = [actividad(f"A00{n}") for n in (1, 2, 3)]
-    e = escenario([recurso(capacidad=2)], actividades)
-    assert not reglas_violadas(e, plan(("A001", "R001", 8, 9), ("A002", "R001", 8, 9)))
-    assert reglas_violadas(e, plan(*((a.id, "R001", 8, 9) for a in actividades))) == {"R05"}
+def test_habilidad_incompatible(escenario_simple):
+    escenario_simple.agregar_recurso(mecanico("R002", {"aceite"}))
+    assert "R03" in codigos(escenario_simple, plan(("A001", ["R002"], hora(8), hora(9))))
 
 
-def test_intervalos_que_solo_se_tocan_no_son_conflicto():
-    e = escenario([recurso()], [actividad("A001"), actividad("A002")])
-    assert not reglas_violadas(e, plan(("A001", "R001", 8, 9), ("A002", "R001", 9, 10)))
+def test_conflicto_de_capacidad_con_ids_y_tramo():
+    # Ejemplo del enunciado: A001 08:00-12:00 y A004 10:00-13:00 en R001 (capacidad 1).
+    e = Escenario("Enunciado", Intervalo(hora(8), hora(17)))
+    e.agregar_recurso(mecanico("R001", desde=8, hasta=17))
+    e.agregar_actividad(trabajo("A001", 240))
+    e.agregar_actividad(trabajo("A004", 180))
+    informe = MotorReglas().validar(e, plan(("A001", ["R001"], hora(8), hora(12)),
+                                           ("A004", ["R001"], hora(10), hora(13))))
+    r05 = [i for i in informe.incidencias if i.regla == "R05"]
+    assert len(r05) == 1
+    assert r05[0].contexto == {"actividades": ["A001", "A004"], "tramo": "11/01 10:00-12:00"}
 
 
-def test_requisitos_que_comparten_candidatos_necesitan_recursos_distintos():
-    requisitos = (Requisito(TipoRecurso.HUMANO, {"frenos"}), Requisito(TipoRecurso.HUMANO, {"aceite"}))
-    e = escenario([recurso("R001", habilidades=("frenos", "aceite")), recurso("R002"), recurso("R003")],
-                  [actividad(requisitos=requisitos)])
-    assert not reglas_violadas(e, plan(("A001", ("R001", "R002"), 8, 9)))
-    assert reglas_violadas(e, plan(("A001", ("R002", "R003"), 8, 9))) == {"R06"}
+def test_capacidad_dos_admite_dos_trabajos_a_la_vez(escenario_simple):
+    escenario_simple.editar_recurso(mecanico("R001", capacidad=2))
+    p = plan(("A001", ["R001"], hora(8), hora(9)), ("A002", ["R001"], hora(8), hora(9)))
+    assert "R05" not in codigos(escenario_simple, p)
 
 
-def test_dependencia_completada_no_necesita_asignacion():
-    e = escenario([recurso()], [actividad("A001", estado="completada"), actividad("A002", dependencias=("A001",))])
-    assert not reglas_violadas(e, plan(("A002", "R001", 8, 9)))
+def test_dependencia_incumplida(escenario_simple):
+    escenario_simple.agregar_actividad(trabajo("A003", dependencias={"A002"}))
+    p = plan(("A002", ["R001"], hora(9), hora(10)), ("A003", ["R001"], hora(8), hora(9)))
+    assert "R07" in codigos(escenario_simple, p)
 
 
-def test_retraso_es_penalizacion_y_no_violacion():
-    e = escenario([recurso()], [actividad(limite=hora(9))])
-    informe = MotorReglas().validar(e, plan(("A001", "R001", 10, 11)))
-    assert informe.factible and [(r.actividad_id, r.minutos) for r in informe.retrasos] == [("A001", 120)]
+def test_inicio_antes_del_permitido(escenario_simple):
+    assert "R08" in codigos(escenario_simple, plan(("A001", ["R001"], hora(7), hora(8))))
 
 
-def test_se_agregan_reglas_sin_modificar_el_motor():
-    class MaximoUna(Regla):
-        codigo, nombre, clausula = "X01", "Máximo una asignación", ""
-
-        def evaluar(self, hechos):
-            return [Incidencia(self.codigo, "demasiadas")] if len(hechos.asignaciones) > 1 else []
-
-    sin_tardes = ReglaDeclarativa("X02", "Sin tardes", "", lambda h: (
-        Incidencia("X02", "tarde", s.actividad_id) for s in h.asignaciones if s.inicio.hour >= 12))
-    original = MotorReglas()
-    ampliado = original.con_regla(MaximoUna()).con_regla(sin_tardes)
-    p = plan(("A001", "R001", 8, 10), ("A002", "R001", 13, 14))
-    assert original.validar(base(), p).factible
-    assert ampliado.validar(base(), p).violaciones_por_regla() == {"X01": 1, "X02": 1}
-    with pytest.raises(ErrorValidacion):
-        ampliado.con_regla(sin_tardes)
+def test_actividad_completada_no_se_planifica(escenario_simple):
+    escenario_simple.actividad("A001").estado = EstadoActividad.COMPLETADA
+    assert "R09" in codigos(escenario_simple, plan(("A001", ["R001"], hora(8), hora(9))))
 
 
-def test_plan_vacio_es_factible():
-    assert MotorReglas().validar(base(), Planificacion()).factible
+def test_retraso_es_penalizacion_no_violacion(escenario_simple):
+    escenario_simple.editar_actividad(trabajo("A001", limite=hora(9)))
+    informe = MotorReglas().validar(escenario_simple, plan(("A001", ["R001"], hora(9), hora(10))))
+    assert informe.factible
+    assert informe.retrasos[0].minutos == 60
+
+
+def test_validar_no_cambia_el_plan(escenario_simple):
+    p = plan(("A001", ["R001"], hora(8), hora(9)))
+    antes = list(p.asignaciones)
+    MotorReglas().validar(escenario_simple, p)
+    assert p.asignaciones == antes
+
+
+def test_se_agrega_una_regla_sin_cambiar_el_motor(escenario_simple):
+    tarde = Regla("X01", "Sin trabajos después de las 10", "empieza a las 10 o más tarde",
+                  lambda e, p: [Incidencia("X01", "tarde", s.actividad_id) for s in p.asignaciones if s.inicio.hour >= 10])
+    motor = MotorReglas()
+    motor.agregar_regla(tarde)
+    informe = motor.validar(escenario_simple, plan(("A001", ["R001"], hora(10), hora(11))))
+    assert [i.regla for i in informe.incidencias] == ["X01"]

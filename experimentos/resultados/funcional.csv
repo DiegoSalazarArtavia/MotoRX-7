@@ -1,4 +1,4 @@
-﻿operacion,elementos,funcional_us,imperativa_us,equivalentes
-filtrar_activos,50,6.758400006219745,4.138599964790046,True
-sumar_costos,477,13.565699919126928,17.127100029028952,True
-agrupar_por_prioridad,500,332.51259999815375,36.53219994157553,True
+operacion,iguales
+Filtrar recursos activos,True
+Calcular costo total,True
+Agrupar actividades por prioridad,True

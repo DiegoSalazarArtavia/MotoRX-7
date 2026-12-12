@@ -1,199 +1,116 @@
-"""Representación numérica del problema y búsqueda del primer horario factible.
+"""Construye un plan acomodando las actividades una por una, en el orden que se le dé.
 
-Los algoritmos consultan miles de veces la disponibilidad. Para que sea rápido, las
-fechas se traducen a minutos desde el inicio del horizonte y los IDs a índices.
-"""
+La usan los dos algoritmos: el inicial le da un orden por prioridad y el genético
+le da el orden de cada cromosoma."""
 
 from __future__ import annotations
 
-import heapq
-from collections.abc import Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from motorx7.dominio import (
+    Actividad,
     Asignacion,
-    Escenario,
     EstadoActividad,
+    Escenario,
     Intervalo,
     Planificacion,
-    emparejar,
-    minutos_entre,
+    Recurso,
 )
 
-Tramo = tuple[int, int, int]  # inicio, fin, cupos libres
-Reserva = tuple[int, int, tuple[int, ...]]  # actividad, inicio, recursos
-
-
-class Problema:
-    """Vista inmutable (por convención) del escenario: recursos activos y actividades pendientes."""
-
-    def __init__(self, escenario: Escenario) -> None:
-        self.base = escenario.horizonte.inicio
-        recursos = sorted(escenario.recursos_activos(), key=lambda r: r.id)
-        actividades = sorted(escenario.actividades_pendientes(), key=lambda a: a.id)
-        self.recursos = [r.id for r in recursos]
-        self.costos = [r.costo_hora for r in recursos]
-        self.ids = [a.id for a in actividades]
-        indice = {a: i for i, a in enumerate(self.ids)}
-
-        self.tramos: list[list[Tramo]] = [
-            [(self._minuto(i.inicio), self._minuto(i.fin), r.capacidad)
-             for d in r.disponibilidad if (i := d.interseccion(escenario.horizonte))]
-            for r in recursos]
-        self.duracion = [a.duracion for a in actividades]
-        self.minimo = [max(0, self._minuto(a.inicio_permitido)) for a in actividades]
-        self.previas: list[list[int]] = []
-        self.motivo_fijo: list[str | None] = []
-        # candidatos[a][p]: recursos aptos para la plaza p, del más barato al más caro.
-        self.candidatos: list[list[tuple[int, ...]]] = []
-        for a in actividades:
-            self.candidatos.append([
-                tuple(sorted((n for n, r in enumerate(recursos) if q.acepta(r)),
-                             key=lambda n: (self.costos[n], n)))
-                for q in a.plazas])
-            self.previas.append([indice[d] for d in sorted(a.dependencias) if d in indice])
-            self.motivo_fijo.append(self._motivo_fijo(escenario, a.id, len(self.candidatos) - 1))
-        self.siguientes: list[list[int]] = [[] for _ in actividades]
-        for a, previas in enumerate(self.previas):
-            for previa in previas:
-                self.siguientes[previa].append(a)
-
-    def __len__(self) -> int:
-        return len(self.ids)
-
-    def _minuto(self, instante) -> int:
-        return minutos_entre(self.base, instante)
-
-    def _motivo_fijo(self, escenario: Escenario, actividad_id: str, a: int) -> str | None:
-        """Causas que ningún orden ni horario puede resolver."""
-        actividad = escenario.actividades[actividad_id]
-        for d in sorted(actividad.dependencias):
-            estado = escenario.actividades[d].estado
-            if estado not in (EstadoActividad.PENDIENTE, EstadoActividad.COMPLETADA):
-                return f"Su dependencia {d} está {estado}, no completada"
-        for plaza, opciones in zip(actividad.plazas, self.candidatos[a]):
-            if not opciones:
-                return f"No hay recurso activo de tipo {plaza.tipo} con: {', '.join(sorted(plaza.habilidades))}"
-        if emparejar(self.candidatos[a]) is None:
-            return "No hay suficientes recursos activos distintos para cubrir todos los requisitos"
-        return None
-
-    def orden_ejecutable(self, orden: Sequence[int]) -> list[int]:
-        """Reordena lo mínimo para que cada actividad aparezca después de sus dependencias."""
-        posicion = [0] * len(self)
-        for p, a in enumerate(orden):
-            posicion[a] = p
-        faltan = [len(p) for p in self.previas]
-        listas = [(posicion[a], a) for a in range(len(self)) if not faltan[a]]
-        heapq.heapify(listas)
-        resultado: list[int] = []
-        while listas:
-            _, a = heapq.heappop(listas)
-            resultado.append(a)
-            for s in self.siguientes[a]:
-                faltan[s] -= 1
-                if not faltan[s]:
-                    heapq.heappush(listas, (posicion[s], s))
-        return resultado
+SIN_HORARIO = "No hay un horario libre con los recursos necesarios dentro del horizonte"
 
 
 class Agenda:
-    """Estado mutable de una construcción: cupos libres, reservas hechas y pendientes."""
+    """Lleva las reservas de cada recurso mientras se arma el plan."""
 
-    def __init__(self, problema: Problema) -> None:
-        self.problema = problema
-        self._libres = [list(t) for t in problema.tramos]  # copia: el problema no se altera
-        self._fin: dict[int, int] = {}
-        self.reservas: list[Reserva] = []
-        self.pendientes: dict[int, str] = {}
+    def __init__(self, escenario: Escenario) -> None:
+        self.escenario = escenario
+        self.activos = sorted(escenario.recursos_activos(), key=lambda r: (r.costo_hora, r.id))
+        self.reservas: dict[str, list[Intervalo]] = {r.id: [] for r in self.activos}
+        self.asignaciones: list[Asignacion] = []
+        self.pendientes: dict[str, str] = {}
+        self.fin_de: dict[str, datetime] = {}  # cuándo termina cada actividad ya acomodada
 
-    def motivo_bloqueo(self, a: int) -> str | None:
-        """Razón conocida de antemano por la que «a» no puede programarse."""
-        if self.problema.motivo_fijo[a]:
-            return self.problema.motivo_fijo[a]
-        for previa in self.problema.previas[a]:
-            if previa not in self._fin:
-                return f"Su dependencia {self.problema.ids[previa]} quedó sin asignar"
-        return None
+    def esta_libre(self, recurso: Recurso, intervalo: Intervalo) -> bool:
+        """El recurso trabaja en ese horario y todavía no llenó su capacidad."""
+        if not recurso.esta_disponible(intervalo):
+            return False
+        ocupados = sum(1 for r in self.reservas[recurso.id] if r.se_cruza_con(intervalo))
+        return ocupados < recurso.capacidad
 
-    def inicio_minimo(self, a: int) -> int:
-        return max([self.problema.minimo[a], *(self._fin[p] for p in self.problema.previas[a])])
-
-    def buscar(self, a: int, plazas: Sequence[Sequence[int]]) -> tuple[int, tuple[int, ...]] | None:
-        """Primer instante en que un recurso distinto de cada plaza está libre toda la duración."""
-        duracion = self.problema.duracion[a]
-        recursos = {r for plaza in plazas for r in plaza}
-        instante = self.inicio_minimo(a)
-        while True:
-            proximo: dict[int, int] = {}
-            for r in recursos:
-                inicio = self._proximo_hueco(r, instante, duracion)
-                if inicio is not None:
-                    proximo[r] = inicio
-            # Cota inferior: todas las plazas necesitan al menos un candidato libre.
-            cota = instante
-            for plaza in plazas:
-                inicios = [proximo[r] for r in plaza if r in proximo]
-                if not inicios:
-                    return None
-                cota = max(cota, min(inicios))
-            if cota > instante:
-                instante = cota
-                continue
-            eleccion = emparejar([[r for r in plaza if proximo.get(r) == instante] for plaza in plazas])
-            if eleccion is not None:
-                return instante, tuple(eleccion)
-            # Dos plazas compiten por los mismos recursos: esperar a que se sume otro.
-            posteriores = [t for t in proximo.values() if t > instante]
-            if not posteriores:
+    def elegir_recursos(self, actividad: Actividad, intervalo: Intervalo) -> list[str] | None:
+        """Para cada requisito toma los recursos libres más baratos. None si falta alguno."""
+        elegidos: list[str] = []
+        for requisito in actividad.requisitos:
+            libres = [r.id for r in self.activos
+                      if requisito.acepta(r) and r.id not in elegidos and self.esta_libre(r, intervalo)]
+            if len(libres) < requisito.cantidad:
                 return None
-            instante = min(posteriores)
+            elegidos += libres[:requisito.cantidad]
+        return elegidos
 
-    def reservar(self, a: int, inicio: int, recursos: tuple[int, ...]) -> None:
-        fin = inicio + self.problema.duracion[a]
-        for r in recursos:
-            self._ocupar(r, inicio, fin)
-        self._fin[a] = fin
-        self.reservas.append((a, inicio, recursos))
-
-    def descartar(self, a: int, motivo: str) -> None:
-        self.pendientes[a] = motivo
-
-    def a_planificacion(self) -> Planificacion:
-        p = self.problema
-        return Planificacion(
-            tuple(Asignacion(p.ids[a], tuple(p.recursos[r] for r in recursos),
-                             Intervalo(p.base + timedelta(minutes=inicio),
-                                       p.base + timedelta(minutes=inicio + p.duracion[a])))
-                  for a, inicio, recursos in sorted(self.reservas, key=lambda x: (x[1], x[0]))),
-            {p.ids[a]: motivo for a, motivo in sorted(self.pendientes.items())})
-
-    def _proximo_hueco(self, r: int, desde: int, duracion: int) -> int | None:
-        comienzo = fin_previo = -1
-        for inicio, fin, _ in self._libres[r]:
-            if fin <= desde:
-                continue
-            if inicio != fin_previo:  # hay un corte: empieza otro hueco
-                comienzo = inicio if inicio > desde else desde
-            if fin - comienzo >= duracion:
-                return comienzo
-            fin_previo = fin
+    def motivo_de_bloqueo(self, actividad: Actividad) -> str | None:
+        """Razones por las que la actividad no se puede acomodar a ninguna hora."""
+        for d in sorted(actividad.dependencias):
+            completada = self.escenario.actividad(d).estado == EstadoActividad.COMPLETADA
+            if not completada and d not in self.fin_de:
+                return f"Su dependencia {d} quedó sin asignar"
+        for requisito in actividad.requisitos:
+            compatibles = [r for r in self.activos if requisito.acepta(r)]
+            if len(compatibles) < requisito.cantidad:
+                return f"No hay suficientes recursos activos para: {requisito}"
         return None
 
-    def _ocupar(self, r: int, desde: int, hasta: int) -> None:
-        """Resta un cupo en [desde, hasta); los tramos sin cupos desaparecen."""
-        nuevos: list[Tramo] = []
-        for inicio, fin, cupos in self._libres[r]:
-            if fin <= desde or inicio >= hasta:
-                nuevos.append((inicio, fin, cupos))
-                continue
-            if inicio < desde:
-                nuevos.append((inicio, desde, cupos))
-            if cupos > 1:
-                nuevos.append((max(inicio, desde), min(fin, hasta), cupos - 1))
-            if fin > hasta:
-                nuevos.append((hasta, fin, cupos))
-        self._libres[r] = nuevos
+    def horas_posibles(self, actividad: Actividad) -> list[datetime]:
+        """Horas en las que vale la pena probar: el inicio mínimo, cuando empieza el turno
+        de un recurso o cuando termina una reserva."""
+        minimo = max([actividad.inicio_permitido, self.escenario.horizonte.inicio]
+                     + [self.fin_de[d] for d in actividad.dependencias if d in self.fin_de])
+        horas = {minimo}
+        for r in self.activos:
+            if any(q.acepta(r) for q in actividad.requisitos):
+                horas.update(d.inicio for d in r.disponibilidad)
+                horas.update(reserva.fin for reserva in self.reservas[r.id])
+        return sorted(h for h in horas if h >= minimo)
+
+    def acomodar(self, actividad: Actividad) -> None:
+        """Busca la primera hora en que hay recursos y la reserva; si no hay, la deja pendiente."""
+        motivo = self.motivo_de_bloqueo(actividad)
+        if motivo:
+            self.pendientes[actividad.id] = motivo
+            return
+        for hora in self.horas_posibles(actividad):
+            intervalo = Intervalo(hora, hora + timedelta(minutes=actividad.duracion))
+            if intervalo.fin > self.escenario.horizonte.fin:
+                break
+            recursos = self.elegir_recursos(actividad, intervalo)
+            if recursos:
+                for r in recursos:
+                    self.reservas[r].append(intervalo)
+                self.asignaciones.append(Asignacion(actividad.id, recursos, intervalo.inicio, intervalo.fin))
+                self.fin_de[actividad.id] = intervalo.fin
+                return
+        self.pendientes[actividad.id] = SIN_HORARIO
 
 
-SIN_HORARIO = "No hay un horario común libre de los recursos compatibles dentro del horizonte"
+def respetar_dependencias(orden: list[str], escenario: Escenario) -> list[str]:
+    """Reacomoda el orden para que cada actividad quede después de sus dependencias."""
+    pendientes = list(orden)
+    resultado: list[str] = []
+    while pendientes:
+        for id in pendientes:
+            dependencias = escenario.actividad(id).dependencias
+            if all(d in resultado or d not in orden for d in dependencias):
+                resultado.append(id)
+                pendientes.remove(id)
+                break
+    return resultado
+
+
+def construir_plan(escenario: Escenario, orden: list[str]) -> Planificacion:
+    """Acomoda las actividades en el orden dado y devuelve el plan."""
+    agenda = Agenda(escenario)
+    for id in respetar_dependencias(orden, escenario):
+        agenda.acomodar(escenario.actividad(id))
+    agenda.asignaciones.sort(key=lambda s: (s.inicio, s.actividad_id))
+    return Planificacion(agenda.asignaciones, agenda.pendientes)

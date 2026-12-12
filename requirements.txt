@@ -4,7 +4,6 @@ pandas==3.1.2
 
 # Pruebas
 pytest==9.2.0
-pytest-cov==7.1.0
 
 # Figuras
 matplotlib==3.11.2

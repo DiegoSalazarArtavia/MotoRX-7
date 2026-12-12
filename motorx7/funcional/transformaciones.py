@@ -1,101 +1,81 @@
-"""Transformaciones puras: mismo argumento, mismo resultado, sin modificar la entrada."""
+"""Funciones puras: con la misma entrada dan el mismo resultado y no modifican los datos que reciben."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Iterable, Mapping
+from collections.abc import Callable
 from functools import reduce
-from operator import add
 
-from motorx7.dominio import Actividad, Asignacion, Escenario, Intervalo, Prioridad, Recurso, minutos_entre
+from motorx7.dominio import Actividad, Asignacion, Escenario, Planificacion, Recurso
 
 
-# --- Funciones de orden superior -----------------------------------------------------------
+# ----- Funciones de orden superior (reciben o devuelven funciones) -----
 
 def componer(*funciones: Callable) -> Callable:
-    """componer(f, g)(x) == g(f(x))"""
-    return lambda valor: reduce(lambda acumulado, f: f(acumulado), funciones, valor)
+    """componer(f, g)(x) es lo mismo que g(f(x))."""
+    return lambda valor: reduce(lambda resultado, f: f(resultado), funciones, valor)
 
 
-def filtrar[T](predicado: Callable[[T], bool]) -> Callable[[Iterable[T]], tuple[T, ...]]:
-    return lambda elementos: tuple(filter(predicado, elementos))
+def filtrar(condicion: Callable) -> Callable:
+    return lambda datos: list(filter(condicion, datos))
 
 
-def transformar[T, R](funcion: Callable[[T], R]) -> Callable[[Iterable[T]], tuple[R, ...]]:
-    return lambda elementos: tuple(map(funcion, elementos))
+def transformar(funcion: Callable) -> Callable:
+    return lambda datos: list(map(funcion, datos))
 
 
-def ordenar_por[T](clave: Callable[[T], object], descendente: bool = False) -> Callable[[Iterable[T]], tuple[T, ...]]:
-    return lambda elementos: tuple(sorted(elementos, key=clave, reverse=descendente))
+def ordenar_por(clave: Callable, de_mayor_a_menor: bool = False) -> Callable:
+    return lambda datos: sorted(datos, key=clave, reverse=de_mayor_a_menor)
 
 
-def agrupar_por[T, K: Hashable](clave: Callable[[T], K]) -> Callable[[Iterable[T]], dict[K, tuple[T, ...]]]:
-    """Agrupa conservando el orden de aparición."""
-    def agrupar(elementos: Iterable[T]) -> dict[K, tuple[T, ...]]:
-        datos = tuple(elementos)
-        return {k: tuple(filter(lambda e: clave(e) == k, datos)) for k in dict.fromkeys(map(clave, datos))}
-    return agrupar
+# ----- Las tres operaciones que se comparan con la versión imperativa -----
+
+def recursos_activos(recursos: list[Recurso]) -> list[Recurso]:
+    return filtrar(lambda r: r.activo)(recursos)
 
 
-# --- Tres operaciones comparadas con su versión imperativa (ver imperativas.py) -------------
-
-filtrar_activos: Callable[[Iterable[Recurso]], tuple[Recurso, ...]] = filtrar(lambda r: r.activo)
-
-
-def sumar_costos(costos: Iterable[float]) -> float:
-    return reduce(add, costos, 0)
+def costo_total(costos: list[float]) -> float:
+    return reduce(lambda total, costo: total + costo, costos, 0)
 
 
-def agrupar_por_prioridad(actividades: Iterable[Actividad]) -> dict[Prioridad, tuple[str, ...]]:
-    grupos = agrupar_por(lambda a: a.prioridad)(actividades)
-    return dict(map(lambda p: (p, tuple(map(lambda a: a.id, grupos.get(p, ())))), Prioridad))
+def actividades_por_prioridad(actividades: list[Actividad]) -> dict[str, list[str]]:
+    """Crea un diccionario nuevo en cada paso en vez de modificar uno existente."""
+    return reduce(lambda grupos, a: {**grupos, a.prioridad.value: grupos.get(a.prioridad.value, []) + [a.id]},
+                  actividades, {})
 
 
-# --- Análisis de una planificación ---------------------------------------------------------
+# ----- Métricas de una planificación -----
 
-def costo_asignacion(recursos: Mapping[str, Recurso]) -> Callable[[Asignacion], float]:
-    """Aplicación parcial: fija los recursos y devuelve «asignación -> costo»."""
-    return lambda s: sumar_costos(
-        recursos[r].costo_de(s.intervalo.minutos) for r in s.recursos if r in recursos)
-
-
-def costo_total(recursos: Mapping[str, Recurso], asignaciones: Iterable[Asignacion]) -> float:
-    return componer(transformar(costo_asignacion(recursos)), sumar_costos)(asignaciones)
+def costo_de_asignacion(escenario: Escenario) -> Callable[[Asignacion], float]:
+    """Devuelve una función que calcula el costo de una asignación en este escenario."""
+    return lambda s: sum(escenario.recurso(r).costo(s.intervalo.minutos) for r in s.recursos)
 
 
-def minutos_por_recurso(asignaciones: Iterable[Asignacion]) -> dict[str, int]:
-    usos = tuple((r, s.intervalo.minutos) for s in asignaciones for r in s.recursos)
+def costo_del_plan(escenario: Escenario, plan: Planificacion) -> float:
+    return componer(transformar(costo_de_asignacion(escenario)), costo_total)(plan.asignaciones)
+
+
+def costo_por_recurso(escenario: Escenario, plan: Planificacion) -> dict[str, float]:
+    usos = [(r, escenario.recurso(r).costo(s.intervalo.minutos)) for s in plan.asignaciones for r in s.recursos]
     return reduce(lambda total, uso: {**total, uso[0]: total.get(uso[0], 0) + uso[1]}, usos, {})
 
 
-def costo_por_recurso(recursos: Mapping[str, Recurso], asignaciones: Iterable[Asignacion]) -> dict[str, float]:
-    minutos = minutos_por_recurso(asignaciones)
-    return {r: recursos[r].costo_de(minutos[r]) for r in sorted(minutos) if r in recursos}
+def tareas_retrasadas(escenario: Escenario, plan: Planificacion) -> list[tuple[str, int]]:
+    """(actividad, minutos de retraso), de mayor a menor retraso."""
+    def retraso(s: Asignacion) -> tuple[str, int]:
+        limite = escenario.actividad(s.actividad_id).fecha_limite
+        return s.actividad_id, int((s.fin - limite).total_seconds() // 60)
 
-
-def tareas_retrasadas(actividades: Mapping[str, Actividad],
-                      asignaciones: Iterable[Asignacion]) -> tuple[tuple[str, int], ...]:
-    """(actividad, minutos de retraso), de mayor a menor."""
     return componer(
-        filtrar(lambda s: s.actividad_id in actividades),
-        transformar(lambda s: (s.actividad_id, minutos_entre(actividades[s.actividad_id].fecha_limite, s.fin))),
+        transformar(retraso),
         filtrar(lambda par: par[1] > 0),
-        ordenar_por(lambda par: (-par[1], par[0])))(asignaciones)
+        ordenar_por(lambda par: par[1], de_mayor_a_menor=True),
+    )(plan.asignaciones)
 
 
-def minutos_ofrecidos(recurso: Recurso, horizonte: Intervalo) -> int:
-    """Minutos de trabajo que puede absorber en el horizonte, contando su capacidad."""
-    return recurso.capacidad * sum(
-        i.minutos for d in recurso.disponibilidad if (i := d.interseccion(horizonte)) is not None)
-
-
-def utilizacion_por_recurso(escenario: Escenario, asignaciones: Iterable[Asignacion]) -> dict[str, float]:
-    minutos = minutos_por_recurso(asignaciones)
-    ofrecidos = {r.id: minutos_ofrecidos(r, escenario.horizonte) for r in filtrar_activos(escenario.recursos.values())}
-    return {r: minutos.get(r, 0) / total for r, total in ofrecidos.items() if total}
-
-
-def utilizacion_global(escenario: Escenario, asignaciones: Iterable[Asignacion]) -> float:
-    activos = filtrar_activos(escenario.recursos.values())
-    minutos = minutos_por_recurso(asignaciones)
-    ofrecidos = sum(map(lambda r: minutos_ofrecidos(r, escenario.horizonte), activos))
-    return sum(map(lambda r: minutos.get(r.id, 0), activos)) / ofrecidos if ofrecidos else 0.0
+def utilizacion(escenario: Escenario, plan: Planificacion) -> float:
+    """Minutos usados entre minutos que los recursos activos ofrecen (de 0 a 1)."""
+    activos = recursos_activos(escenario.recursos())
+    ofrecidos = sum(map(lambda r: r.capacidad * sum(d.minutos for d in r.disponibilidad), activos))
+    ids_activos = {r.id for r in activos}
+    usados = sum(s.intervalo.minutos for s in plan.asignaciones for r in s.recursos if r in ids_activos)
+    return usados / ofrecidos if ofrecidos else 0.0

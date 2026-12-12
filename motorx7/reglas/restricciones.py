@@ -1,148 +1,128 @@
-"""Las nueve restricciones duras del enunciado, cada una como regla independiente."""
+"""Las nueve restricciones duras del enunciado (RF-03). Cada una es una función independiente."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator
-from datetime import datetime
+from motorx7.dominio import EstadoActividad, Escenario, Incidencia, Intervalo, Planificacion
 
-from motorx7.dominio import EstadoActividad, Incidencia, Intervalo, emparejar
-
-from .base import BaseHechos, Regla, ReglaDeclarativa
-
-Consulta = Callable[[BaseHechos], Iterable[Incidencia]]
-_REGLAS: list[Regla] = []
+from .regla import Regla
 
 
-def regla(codigo: str, nombre: str, clausula: str) -> Callable[[Consulta], Consulta]:
-    """Decorador que registra una consulta como restricción obligatoria."""
-    def registrar(consulta: Consulta) -> Consulta:
-        _REGLAS.append(ReglaDeclarativa(codigo, nombre, clausula, consulta))
-        return consulta
-    return registrar
+def _usos(e: Escenario, plan: Planificacion):
+    """Pares (asignación, recurso) de los recursos que sí existen."""
+    return [(s, e.recurso(r)) for s in plan.asignaciones for r in s.recursos if e.existe_recurso(r)]
 
 
-def reglas_obligatorias() -> tuple[Regla, ...]:
-    return tuple(_REGLAS)
+def _con_actividad(e: Escenario, plan: Planificacion):
+    """Pares (asignación, actividad) de las actividades que sí existen."""
+    return [(s, e.actividad(s.actividad_id)) for s in plan.asignaciones if e.existe_actividad(s.actividad_id)]
 
 
-@regla("R01", "Integridad de referencias",
-       "violacion(S) :- asignada(S, A), usa(S, R), (\\+ actividad(A) ; \\+ recurso(R)).")
-def integridad(h: BaseHechos) -> Iterator[Incidencia]:
-    yield from (Incidencia("R01", f"La actividad {s.actividad_id} no existe", s.actividad_id)
-                for s in h.asignaciones if s.actividad_id not in h.actividades)
-    yield from (Incidencia("R01", f"El recurso {r} no existe", s.actividad_id, r)
-                for s in h.asignaciones for r in s.recursos if r not in h.recursos)
+def r01_referencias(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    malas = [Incidencia("R01", f"La actividad {s.actividad_id} no existe", s.actividad_id)
+             for s in plan.asignaciones if not e.existe_actividad(s.actividad_id)]
+    malas += [Incidencia("R01", f"El recurso {r} no existe", s.actividad_id, r)
+              for s in plan.asignaciones for r in s.recursos if not e.existe_recurso(r)]
+    return malas
 
 
-@regla("R02", "Recurso activo", "violacion(S, R) :- usa(S, R), recurso(R), \\+ activo(R).")
-def recurso_activo(h: BaseHechos) -> Iterator[Incidencia]:
-    return (Incidencia("R02", f"{r.id} está inactivo", s.actividad_id, r.id)
-            for s, r in h.usos() if not r.activo)
+def r02_activo(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    return [Incidencia("R02", f"{r.id} está inactivo", s.actividad_id, r.id)
+            for s, r in _usos(e, plan) if not r.activo]
 
 
-@regla("R03", "Habilidades compatibles",
-       "violacion(S, R) :- usa(S, R), asignada(S, A), \\+ (requiere(A, Q), acepta(Q, R)).")
-def compatibilidad(h: BaseHechos) -> Iterator[Incidencia]:
-    return (Incidencia("R03", f"{r.id} no cumple ningún requisito de {s.actividad_id}", s.actividad_id, r.id,
-                       {"tipo": str(r.tipo), "habilidades": sorted(r.habilidades),
-                        "requisitos": [str(q) for q in h.actividades[s.actividad_id].requisitos]})
-            for s, r in h.usos()
-            if s.actividad_id in h.actividades
-            and not any(q.acepta(r) for q in h.actividades[s.actividad_id].requisitos))
+def r03_habilidades(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    return [Incidencia("R03", f"{r.id} no cumple ningún requisito de {s.actividad_id}", s.actividad_id, r.id,
+                       {"habilidades del recurso": sorted(r.habilidades)})
+            for s, r in _usos(e, plan)
+            if e.existe_actividad(s.actividad_id)
+            and not any(q.acepta(r) for q in e.actividad(s.actividad_id).requisitos)]
 
 
-@regla("R04", "Disponibilidad completa",
-       "violacion(S, R) :- usa(S, R), intervalo(S, I), \\+ (disponible(R, D), contiene(D, I)).")
-def disponibilidad(h: BaseHechos) -> Iterator[Incidencia]:
-    return (Incidencia("R04", f"{r.id} no está disponible durante todo {s.intervalo}", s.actividad_id, r.id,
-                       {"intervalo": str(s.intervalo)})
-            for s, r in h.usos() if not r.cubre(s.inicio, s.fin))
+def r04_disponibilidad(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    return [Incidencia("R04", f"{r.id} no está disponible durante todo {s.intervalo}", s.actividad_id, r.id)
+            for s, r in _usos(e, plan) if not r.esta_disponible(s.intervalo)]
 
 
-@regla("R05", "Capacidad simultánea",
-       "violacion(R, T) :- capacidad(R, C), cuenta(S, (usa(S, R), ocurre(S, T)), N), N > C.")
-def capacidad(h: BaseHechos) -> Iterator[Incidencia]:
-    for recurso_id, usos in h.por_recurso.items():
-        recurso = h.recursos.get(recurso_id)
-        if recurso is None or len(usos) <= recurso.capacidad:
-            continue
-        tramos = _sobrecargas([(s.inicio, s.fin, s.actividad_id) for s in usos], recurso.capacidad)
-        for tramo, actividades in tramos:
-            yield Incidencia(
-                "R05",
-                f"{recurso_id} (capacidad {recurso.capacidad}) atiende {len(actividades)} actividades "
-                f"en {tramo}: {', '.join(actividades)}",
-                actividades[0], recurso_id,
-                {"actividades": list(actividades), "superposicion": str(tramo)})
+def r05_capacidad(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    """En cada hora en que empieza un trabajo, cuenta cuántos trabajos usan el recurso a esa hora."""
+    resultado = []
+    ya_reportados = set()
+    for recurso in e.recursos():
+        usos = [s for s in plan.asignaciones if recurso.id in s.recursos]
+        for s in usos:
+            a_esa_hora = [o for o in usos if o.inicio <= s.inicio < o.fin]
+            if len(a_esa_hora) > recurso.capacidad:
+                ids = sorted(o.actividad_id for o in a_esa_hora)
+                clave = (recurso.id, tuple(ids))
+                if clave in ya_reportados:
+                    continue
+                ya_reportados.add(clave)
+                tramo = Intervalo(s.inicio, min(o.fin for o in a_esa_hora))
+                resultado.append(Incidencia(
+                    "R05", f"{recurso.id} (capacidad {recurso.capacidad}) tiene {len(ids)} actividades "
+                           f"en {tramo}: {', '.join(ids)}",
+                    ids[0], recurso.id, {"actividades": ids, "tramo": str(tramo)}))
+    return resultado
 
 
-def _sobrecargas(usos: list[tuple[datetime, datetime, str]],
-                 limite: int) -> Iterator[tuple[Intervalo, tuple[str, ...]]]:
-    """Barrido temporal: devuelve cada tramo en que se supera la capacidad."""
-    # En un mismo instante se procesan antes los fines (0) que los inicios (1).
-    eventos = sorted([(inicio, 1, n) for n, (inicio, _, _) in enumerate(usos)]
-                     + [(fin, 0, n) for n, (_, fin, _) in enumerate(usos)])
-    vigentes: set[int] = set()
-    anterior = eventos[0][0]
-    for instante, es_inicio, numero in eventos:
-        if len(vigentes) > limite and anterior < instante:
-            yield Intervalo(anterior, instante), tuple(sorted(usos[n][2] for n in vigentes))
-        if es_inicio:
-            vigentes.add(numero)
-        else:
-            vigentes.discard(numero)
-        anterior = instante
+def r06_cantidad(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    resultado = []
+    for s, a in _con_actividad(e, plan):
+        recursos = [e.recurso(r) for r in set(s.recursos) if e.existe_recurso(r)]
+        cubre_todo = all(sum(1 for r in recursos if q.acepta(r)) >= q.cantidad for q in a.requisitos)
+        if len(recursos) != a.cantidad_recursos or not cubre_todo:
+            resultado.append(Incidencia("R06", f"{a.id} necesita {a.cantidad_recursos} recurso(s) y "
+                                               f"recibió {len(s.recursos)} o no cubren lo pedido", a.id))
+    return resultado
 
 
-@regla("R06", "Cantidad de recursos",
-       "violacion(S) :- asignada(S, A), plazas(A, P), recursos(S, Rs), \\+ emparejamiento_perfecto(P, Rs).")
-def cantidad(h: BaseHechos) -> Iterator[Incidencia]:
-    for s, a in h.asignadas():
-        plazas = a.plazas
-        distintos = [h.recursos[r] for r in dict.fromkeys(s.recursos) if r in h.recursos]
-        completo = len(distintos) == len(plazas) and emparejar(
-            [[r.id for r in distintos if q.acepta(r)] for q in plazas]) is not None
-        if not completo:
-            yield Incidencia("R06", f"{a.id} no recibió exactamente los recursos exigidos", a.id, None,
-                             {"requeridos": [str(q) for q in a.requisitos], "asignados": list(s.recursos)})
-
-
-@regla("R07", "Dependencias terminadas",
-       "violacion(S, D) :- asignada(S, A), depende(A, D), \\+ completada(D), "
-       "\\+ (asignada(S2, D), fin(S2, F), inicio(S, I), F =< I).")
-def dependencias(h: BaseHechos) -> Iterator[Incidencia]:
-    for s, a in h.asignadas():
-        for previa in sorted(a.dependencias):
-            if h.actividades[previa].estado is EstadoActividad.COMPLETADA:
+def r07_dependencias(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    fines = {s.actividad_id: s.fin for s in plan.asignaciones}
+    resultado = []
+    for s, a in _con_actividad(e, plan):
+        for d in sorted(a.dependencias):
+            if e.existe_actividad(d) and e.actividad(d).estado == EstadoActividad.COMPLETADA:
                 continue
-            planes = h.por_actividad.get(previa, ())
-            if not planes:
-                yield Incidencia("R07", f"{a.id} depende de {previa}, que no está planificada ni completada",
-                                 a.id, None, {"dependencia": previa})
-            elif (fin := max(p.fin for p in planes)) > s.inicio:
-                yield Incidencia("R07", f"{a.id} inicia {s.inicio:%d/%m %H:%M}, antes de que termine {previa} "
-                                        f"({fin:%d/%m %H:%M})", a.id, None, {"dependencia": previa})
+            if d not in fines:
+                resultado.append(Incidencia("R07", f"{a.id} depende de {d}, que no está planificada", a.id))
+            elif fines[d] > s.inicio:
+                resultado.append(Incidencia("R07", f"{a.id} empieza antes de que termine {d}", a.id))
+    return resultado
 
 
-@regla("R08", "Inicio permitido",
-       "violacion(S) :- asignada(S, A), inicio(S, I), inicio_permitido(A, M), I < M.")
-def inicio_permitido(h: BaseHechos) -> Iterator[Incidencia]:
-    return (Incidencia("R08", f"{a.id} inicia antes de {a.inicio_permitido:%d/%m %H:%M}", a.id, None,
-                       {"inicio": f"{s.inicio:%d/%m %H:%M}"})
-            for s, a in h.asignadas() if s.inicio < a.inicio_permitido)
+def r08_inicio(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    return [Incidencia("R08", f"{a.id} empieza antes de su inicio permitido", a.id)
+            for s, a in _con_actividad(e, plan) if s.inicio < a.inicio_permitido]
 
 
-@regla("R09", "Ausencia de conflictos de asignación",
-       "violacion(A) :- actividad(A), (asignada_dos_veces(A) ; recurso_repetido(A) ; "
-       "duracion_distinta(A) ; \\+ planificable(A)).")
-def conflictos(h: BaseHechos) -> Iterator[Incidencia]:
-    yield from (Incidencia("R09", f"{a} está asignada {len(planes)} veces", a)
-                for a, planes in h.por_actividad.items() if len(planes) > 1)
-    for s, a in h.asignadas():
-        repetidos = sorted({r for r in s.recursos if s.recursos.count(r) > 1})
-        if repetidos:
-            yield Incidencia("R09", f"{a.id} repite recursos: {', '.join(repetidos)}", a.id, repetidos[0])
+def r09_conflictos(e: Escenario, plan: Planificacion) -> list[Incidencia]:
+    resultado = []
+    ids = [s.actividad_id for s in plan.asignaciones]
+    for repetida in sorted({i for i in ids if ids.count(i) > 1}):
+        resultado.append(Incidencia("R09", f"{repetida} está asignada más de una vez", repetida))
+    for s, a in _con_actividad(e, plan):
+        if len(set(s.recursos)) != len(s.recursos):
+            resultado.append(Incidencia("R09", f"{a.id} tiene un recurso repetido", a.id))
         if s.intervalo.minutos != a.duracion:
-            yield Incidencia("R09", f"{a.id} dura {a.duracion} min y se le reservaron {s.intervalo.minutos}", a.id)
+            resultado.append(Incidencia("R09", f"{a.id} dura {a.duracion} min y se le dieron "
+                                               f"{s.intervalo.minutos}", a.id))
         if a.estado in (EstadoActividad.COMPLETADA, EstadoActividad.CANCELADA):
-            yield Incidencia("R09", f"{a.id} está {a.estado} y no debe planificarse", a.id)
+            resultado.append(Incidencia("R09", f"{a.id} está {a.estado.value} y no se debe planificar", a.id))
+    return resultado
+
+
+def reglas_obligatorias() -> list[Regla]:
+    return [
+        Regla("R01", "Integridad de referencias", "la actividad o el recurso no existen", r01_referencias),
+        Regla("R02", "Recurso activo", "se usa un recurso inactivo", r02_activo),
+        Regla("R03", "Habilidades compatibles", "el recurso no cumple ningún requisito", r03_habilidades),
+        Regla("R04", "Disponibilidad completa", "el recurso no trabaja durante todo el horario", r04_disponibilidad),
+        Regla("R05", "Capacidad simultánea", "el recurso tiene más trabajos a la vez que su capacidad",
+              r05_capacidad),
+        Regla("R06", "Cantidad de recursos", "faltan o sobran recursos", r06_cantidad),
+        Regla("R07", "Dependencias terminadas", "empieza antes de que termine una actividad previa",
+              r07_dependencias),
+        Regla("R08", "Inicio permitido", "empieza antes de su inicio permitido", r08_inicio),
+        Regla("R09", "Sin conflictos", "asignada dos veces, recurso repetido, duración distinta o "
+                                       "actividad completada/cancelada", r09_conflictos),
+    ]

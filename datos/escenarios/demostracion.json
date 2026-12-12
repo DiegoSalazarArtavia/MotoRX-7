@@ -1,368 +1,317 @@
 {
- "version": 1,
- "nombre": "Caso de demostración Seis Pistones",
- "semilla": null,
- "configuracion": {
-  "origen": "propuesta, sección VI"
- },
- "horizonte": [
-  "2027-01-11T08:00",
-  "2027-01-12T17:00"
- ],
- "recursos": [
-  {
-   "id": "R001",
-   "nombre": "Mecánico de frenos",
-   "tipo": "humano",
-   "capacidad": 1,
-   "costo_hora": 7000.0,
-   "habilidades": [
-    "aceite",
-    "frenos"
-   ],
-   "disponibilidad": [
-    [
-     "2027-01-11T08:00",
-     "2027-01-11T12:00"
-    ],
-    [
-     "2027-01-11T13:00",
-     "2027-01-11T17:00"
-    ],
-    [
-     "2027-01-12T08:00",
-     "2027-01-12T12:00"
-    ],
-    [
-     "2027-01-12T13:00",
-     "2027-01-12T17:00"
-    ]
-   ],
-   "activo": true
-  },
-  {
-   "id": "R002",
-   "nombre": "Electricista (solo mañanas)",
-   "tipo": "humano",
-   "capacidad": 1,
-   "costo_hora": 9000.0,
-   "habilidades": [
-    "electricidad"
-   ],
-   "disponibilidad": [
-    [
-     "2027-01-11T08:00",
-     "2027-01-11T12:00"
-    ],
-    [
-     "2027-01-12T08:00",
-     "2027-01-12T12:00"
-    ]
-   ],
-   "activo": true
-  },
-  {
-   "id": "R003",
-   "nombre": "Mecánico general",
-   "tipo": "humano",
-   "capacidad": 1,
-   "costo_hora": 5000.0,
-   "habilidades": [
-    "aceite",
-    "inspección"
-   ],
-   "disponibilidad": [
-    [
-     "2027-01-11T08:00",
-     "2027-01-11T12:00"
-    ],
-    [
-     "2027-01-11T13:00",
-     "2027-01-11T17:00"
-    ],
-    [
-     "2027-01-12T08:00",
-     "2027-01-12T12:00"
-    ],
-    [
-     "2027-01-12T13:00",
-     "2027-01-12T17:00"
-    ]
-   ],
-   "activo": true
-  },
-  {
-   "id": "R004",
-   "nombre": "Elevador",
-   "tipo": "equipo",
-   "capacidad": 1,
-   "costo_hora": 3000.0,
-   "habilidades": [
-    "elevación"
-   ],
-   "disponibilidad": [
-    [
-     "2027-01-11T08:00",
-     "2027-01-11T12:00"
-    ],
-    [
-     "2027-01-11T13:00",
-     "2027-01-11T17:00"
-    ],
-    [
-     "2027-01-12T08:00",
-     "2027-01-12T12:00"
-    ],
-    [
-     "2027-01-12T13:00",
-     "2027-01-12T17:00"
-    ]
-   ],
-   "activo": true
-  },
-  {
-   "id": "R005",
-   "nombre": "Escáner",
-   "tipo": "equipo",
-   "capacidad": 1,
-   "costo_hora": 2500.0,
-   "habilidades": [
-    "escaneo"
-   ],
-   "disponibilidad": [
-    [
-     "2027-01-11T08:00",
-     "2027-01-11T12:00"
-    ],
-    [
-     "2027-01-11T13:00",
-     "2027-01-11T17:00"
-    ],
-    [
-     "2027-01-12T08:00",
-     "2027-01-12T12:00"
-    ],
-    [
-     "2027-01-12T13:00",
-     "2027-01-12T17:00"
-    ]
-   ],
-   "activo": true
-  },
-  {
-   "id": "R006",
-   "nombre": "Bahía general",
-   "tipo": "unidad operativa",
-   "capacidad": 2,
-   "costo_hora": 1500.0,
-   "habilidades": [
-    "servicio general"
-   ],
-   "disponibilidad": [
-    [
-     "2027-01-11T08:00",
-     "2027-01-11T12:00"
-    ],
-    [
-     "2027-01-11T13:00",
-     "2027-01-11T17:00"
-    ],
-    [
-     "2027-01-12T08:00",
-     "2027-01-12T12:00"
-    ],
-    [
-     "2027-01-12T13:00",
-     "2027-01-12T17:00"
-    ]
-   ],
-   "activo": true
-  },
-  {
-   "id": "R007",
-   "nombre": "Bahía de inspección",
-   "tipo": "unidad operativa",
-   "capacidad": 1,
-   "costo_hora": 1000.0,
-   "habilidades": [
-    "inspección"
-   ],
-   "disponibilidad": [
-    [
-     "2027-01-11T08:00",
-     "2027-01-11T12:00"
-    ],
-    [
-     "2027-01-11T13:00",
-     "2027-01-11T17:00"
-    ],
-    [
-     "2027-01-12T08:00",
-     "2027-01-12T12:00"
-    ],
-    [
-     "2027-01-12T13:00",
-     "2027-01-12T17:00"
-    ]
-   ],
-   "activo": true
-  }
- ],
- "actividades": [
-  {
-   "id": "A001",
-   "descripcion": "Revisión de frenos · vehículo 1",
-   "duracion": 180,
-   "prioridad": "media",
-   "inicio_permitido": "2027-01-11T08:00",
-   "fecha_limite": "2027-01-11T17:00",
-   "requisitos": [
+  "nombre": "Demostración · taller",
+  "semilla": null,
+  "horizonte": [
+    "2027-01-11T08:00:00",
+    "2027-01-11T17:00:00"
+  ],
+  "recursos": [
     {
-     "tipo": "humano",
-     "habilidades": [
-      "frenos"
-     ],
-     "cantidad": 1
+      "id": "R001",
+      "nombre": "Mecánico de frenos",
+      "tipo": "humano",
+      "capacidad": 1,
+      "costo_hora": 7000.0,
+      "habilidades": [
+        "aceite",
+        "frenos"
+      ],
+      "disponibilidad": [
+        [
+          "2027-01-11T08:00:00",
+          "2027-01-11T12:00:00"
+        ],
+        [
+          "2027-01-11T13:00:00",
+          "2027-01-11T17:00:00"
+        ]
+      ],
+      "activo": true
     },
     {
-     "tipo": "equipo",
-     "habilidades": [
-      "elevación"
-     ],
-     "cantidad": 1
+      "id": "R002",
+      "nombre": "Mecánico general",
+      "tipo": "humano",
+      "capacidad": 1,
+      "costo_hora": 5000.0,
+      "habilidades": [
+        "aceite",
+        "inspección"
+      ],
+      "disponibilidad": [
+        [
+          "2027-01-11T08:00:00",
+          "2027-01-11T12:00:00"
+        ],
+        [
+          "2027-01-11T13:00:00",
+          "2027-01-11T17:00:00"
+        ]
+      ],
+      "activo": true
     },
     {
-     "tipo": "unidad operativa",
-     "habilidades": [
-      "servicio general"
-     ],
-     "cantidad": 1
+      "id": "R003",
+      "nombre": "Electricista",
+      "tipo": "humano",
+      "capacidad": 1,
+      "costo_hora": 8000.0,
+      "habilidades": [
+        "electricidad"
+      ],
+      "disponibilidad": [
+        [
+          "2027-01-11T08:00:00",
+          "2027-01-11T12:00:00"
+        ],
+        [
+          "2027-01-11T13:00:00",
+          "2027-01-11T17:00:00"
+        ]
+      ],
+      "activo": true
+    },
+    {
+      "id": "R004",
+      "nombre": "Elevador",
+      "tipo": "equipo",
+      "capacidad": 1,
+      "costo_hora": 3000.0,
+      "habilidades": [
+        "elevación"
+      ],
+      "disponibilidad": [
+        [
+          "2027-01-11T08:00:00",
+          "2027-01-11T12:00:00"
+        ],
+        [
+          "2027-01-11T13:00:00",
+          "2027-01-11T17:00:00"
+        ]
+      ],
+      "activo": true
+    },
+    {
+      "id": "R005",
+      "nombre": "Escáner",
+      "tipo": "equipo",
+      "capacidad": 1,
+      "costo_hora": 2500.0,
+      "habilidades": [
+        "escaneo"
+      ],
+      "disponibilidad": [
+        [
+          "2027-01-11T08:00:00",
+          "2027-01-11T12:00:00"
+        ],
+        [
+          "2027-01-11T13:00:00",
+          "2027-01-11T17:00:00"
+        ]
+      ],
+      "activo": true
+    },
+    {
+      "id": "R006",
+      "nombre": "Bahía 1",
+      "tipo": "unidad operativa",
+      "capacidad": 2,
+      "costo_hora": 1500.0,
+      "habilidades": [
+        "inspección",
+        "servicio general"
+      ],
+      "disponibilidad": [
+        [
+          "2027-01-11T08:00:00",
+          "2027-01-11T12:00:00"
+        ],
+        [
+          "2027-01-11T13:00:00",
+          "2027-01-11T17:00:00"
+        ]
+      ],
+      "activo": true
+    },
+    {
+      "id": "R007",
+      "nombre": "Bahía 2",
+      "tipo": "unidad operativa",
+      "capacidad": 1,
+      "costo_hora": 1000.0,
+      "habilidades": [
+        "servicio general"
+      ],
+      "disponibilidad": [
+        [
+          "2027-01-11T08:00:00",
+          "2027-01-11T12:00:00"
+        ],
+        [
+          "2027-01-11T13:00:00",
+          "2027-01-11T17:00:00"
+        ]
+      ],
+      "activo": true
     }
-   ],
-   "dependencias": [],
-   "estado": "pendiente"
-  },
-  {
-   "id": "A002",
-   "descripcion": "Cambio de aceite · vehículo 2",
-   "duracion": 60,
-   "prioridad": "baja",
-   "inicio_permitido": "2027-01-11T08:00",
-   "fecha_limite": "2027-01-11T10:00",
-   "requisitos": [
+  ],
+  "actividades": [
     {
-     "tipo": "humano",
-     "habilidades": [
-      "aceite"
-     ],
-     "cantidad": 1
+      "id": "A001",
+      "descripcion": "Revisión de frenos",
+      "duracion": 180,
+      "prioridad": "media",
+      "inicio_permitido": "2027-01-11T08:00:00",
+      "fecha_limite": "2027-01-11T17:00:00",
+      "requisitos": [
+        {
+          "tipo": "humano",
+          "habilidades": [
+            "frenos"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "equipo",
+          "habilidades": [
+            "elevación"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "unidad operativa",
+          "habilidades": [
+            "servicio general"
+          ],
+          "cantidad": 1
+        }
+      ],
+      "dependencias": [],
+      "estado": "pendiente"
     },
     {
-     "tipo": "equipo",
-     "habilidades": [
-      "elevación"
-     ],
-     "cantidad": 1
+      "id": "A002",
+      "descripcion": "Cambio de aceite",
+      "duracion": 60,
+      "prioridad": "baja",
+      "inicio_permitido": "2027-01-11T08:00:00",
+      "fecha_limite": "2027-01-11T10:00:00",
+      "requisitos": [
+        {
+          "tipo": "humano",
+          "habilidades": [
+            "aceite"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "equipo",
+          "habilidades": [
+            "elevación"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "unidad operativa",
+          "habilidades": [
+            "servicio general"
+          ],
+          "cantidad": 1
+        }
+      ],
+      "dependencias": [],
+      "estado": "pendiente"
     },
     {
-     "tipo": "unidad operativa",
-     "habilidades": [
-      "servicio general"
-     ],
-     "cantidad": 1
+      "id": "A003",
+      "descripcion": "Diagnóstico eléctrico",
+      "duracion": 120,
+      "prioridad": "alta",
+      "inicio_permitido": "2027-01-11T08:00:00",
+      "fecha_limite": "2027-01-11T17:00:00",
+      "requisitos": [
+        {
+          "tipo": "humano",
+          "habilidades": [
+            "electricidad"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "equipo",
+          "habilidades": [
+            "escaneo"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "unidad operativa",
+          "habilidades": [
+            "servicio general"
+          ],
+          "cantidad": 1
+        }
+      ],
+      "dependencias": [],
+      "estado": "pendiente"
+    },
+    {
+      "id": "A004",
+      "descripcion": "Reparación eléctrica",
+      "duracion": 90,
+      "prioridad": "alta",
+      "inicio_permitido": "2027-01-11T08:00:00",
+      "fecha_limite": "2027-01-11T17:00:00",
+      "requisitos": [
+        {
+          "tipo": "humano",
+          "habilidades": [
+            "electricidad"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "unidad operativa",
+          "habilidades": [
+            "servicio general"
+          ],
+          "cantidad": 1
+        }
+      ],
+      "dependencias": [
+        "A003"
+      ],
+      "estado": "pendiente"
+    },
+    {
+      "id": "A005",
+      "descripcion": "Inspección final",
+      "duracion": 30,
+      "prioridad": "media",
+      "inicio_permitido": "2027-01-11T08:00:00",
+      "fecha_limite": "2027-01-11T17:00:00",
+      "requisitos": [
+        {
+          "tipo": "humano",
+          "habilidades": [
+            "inspección"
+          ],
+          "cantidad": 1
+        },
+        {
+          "tipo": "unidad operativa",
+          "habilidades": [
+            "inspección"
+          ],
+          "cantidad": 1
+        }
+      ],
+      "dependencias": [
+        "A004"
+      ],
+      "estado": "pendiente"
     }
-   ],
-   "dependencias": [],
-   "estado": "pendiente"
-  },
-  {
-   "id": "A003",
-   "descripcion": "Diagnóstico eléctrico · vehículo 3",
-   "duracion": 120,
-   "prioridad": "baja",
-   "inicio_permitido": "2027-01-11T08:00",
-   "fecha_limite": "2027-01-11T12:00",
-   "requisitos": [
-    {
-     "tipo": "humano",
-     "habilidades": [
-      "electricidad"
-     ],
-     "cantidad": 1
-    },
-    {
-     "tipo": "equipo",
-     "habilidades": [
-      "escaneo"
-     ],
-     "cantidad": 1
-    },
-    {
-     "tipo": "unidad operativa",
-     "habilidades": [
-      "servicio general"
-     ],
-     "cantidad": 1
-    }
-   ],
-   "dependencias": [],
-   "estado": "pendiente"
-  },
-  {
-   "id": "A004",
-   "descripcion": "Reparación eléctrica · vehículo 3",
-   "duracion": 120,
-   "prioridad": "alta",
-   "inicio_permitido": "2027-01-11T08:00",
-   "fecha_limite": "2027-01-11T12:00",
-   "requisitos": [
-    {
-     "tipo": "humano",
-     "habilidades": [
-      "electricidad"
-     ],
-     "cantidad": 1
-    },
-    {
-     "tipo": "unidad operativa",
-     "habilidades": [
-      "servicio general"
-     ],
-     "cantidad": 1
-    }
-   ],
-   "dependencias": [
-    "A003"
-   ],
-   "estado": "pendiente"
-  },
-  {
-   "id": "A005",
-   "descripcion": "Inspección final · vehículo 3",
-   "duracion": 30,
-   "prioridad": "alta",
-   "inicio_permitido": "2027-01-11T08:00",
-   "fecha_limite": "2027-01-11T15:00",
-   "requisitos": [
-    {
-     "tipo": "humano",
-     "habilidades": [
-      "inspección"
-     ],
-     "cantidad": 1
-    },
-    {
-     "tipo": "unidad operativa",
-     "habilidades": [
-      "inspección"
-     ],
-     "cantidad": 1
-    }
-   ],
-   "dependencias": [
-    "A004"
-   ],
-   "estado": "pendiente"
-  }
- ]
+  ]
 }

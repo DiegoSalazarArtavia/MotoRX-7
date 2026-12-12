@@ -1,0 +1,21 @@
+{
+  "semilla": 2026,
+  "parametros_geneticos": {
+    "poblacion": 30,
+    "generaciones": 40,
+    "prob_cruce": 0.8,
+    "prob_mutacion": 0.2,
+    "elitismo": 2,
+    "semilla": 2026
+  },
+  "evaluaciones": 40,
+  "procesos": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "python": "3.12.10",
+  "sistema": "Windows-11-10.0.26300-SP0",
+  "nucleos": 8
+}

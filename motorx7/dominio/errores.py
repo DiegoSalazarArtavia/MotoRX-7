@@ -1,16 +1,12 @@
-"""Excepciones específicas del sistema. Todas heredan de ErrorMotoRX7."""
-
-from __future__ import annotations
-
-from collections.abc import Sequence
+"""Errores propios del sistema."""
 
 
 class ErrorMotoRX7(Exception):
-    """Raíz de los errores controlados: la interfaz solo necesita capturar esta clase."""
+    """Error base. La interfaz atrapa este tipo y muestra el mensaje."""
 
 
 class ErrorValidacion(ErrorMotoRX7):
-    """Un campo no cumple una invariante del dominio."""
+    """Un dato no es válido. Guarda el campo y el motivo."""
 
     def __init__(self, campo: str, motivo: str) -> None:
         super().__init__(f"{campo}: {motivo}")
@@ -18,32 +14,9 @@ class ErrorValidacion(ErrorMotoRX7):
         self.motivo = motivo
 
 
-class ErrorIdDuplicado(ErrorValidacion):
-    def __init__(self, identificador: str) -> None:
-        super().__init__("id", f"ID duplicado ({identificador})")
-
-
-class ErrorReferencia(ErrorValidacion):
-    """Se menciona un recurso o actividad que no existe."""
-
-
-class ErrorCicloDependencias(ErrorValidacion):
-    def __init__(self, cadena: Sequence[str]) -> None:
-        super().__init__("dependencias", "se forma un ciclo: " + " → ".join(cadena))
-        self.cadena = tuple(cadena)
-
-
 class ErrorOperacion(ErrorMotoRX7):
-    """La operación es incompatible con el estado actual."""
-
-
-class ErrorEscenario(ErrorMotoRX7):
-    """Un escenario cargado tiene uno o más errores; no se carga parcialmente."""
-
-    def __init__(self, errores: Sequence[str]) -> None:
-        super().__init__("Escenario inválido:\n- " + "\n- ".join(errores))
-        self.errores = tuple(errores)
+    """La operación no se puede hacer en este momento."""
 
 
 class ErrorPersistencia(ErrorMotoRX7):
-    """Archivo o base de datos inaccesible, corrupto o con formato desconocido."""
+    """No se pudo leer o guardar un archivo o la base de datos."""

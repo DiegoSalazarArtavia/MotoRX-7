@@ -1,152 +1,126 @@
-"""Escenario: raíz del agregado. Única puerta para modificar recursos y actividades."""
+"""El escenario: el taller completo con sus recursos y actividades."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from types import MappingProxyType
+import copy
 
-from .actividades import Actividad, EstadoActividad
-from .errores import (
-    ErrorCicloDependencias,
-    ErrorEscenario,
-    ErrorIdDuplicado,
-    ErrorOperacion,
-    ErrorReferencia,
-)
-from .grafos import buscar_ciclo
-from .recursos import Recurso, validar_texto
-from .tiempo import Intervalo
+from .errores import ErrorOperacion, ErrorValidacion
+from .modelos import Actividad, EstadoActividad, Intervalo, Recurso
+
+
+def buscar_ciclo(dependencias: dict[str, set[str]]) -> list[str] | None:
+    """Recorre el grafo de dependencias en profundidad. Si encuentra un ciclo, devuelve la cadena."""
+    visitando: list[str] = []  # camino actual
+    terminados: set[str] = set()
+
+    def visitar(nodo: str) -> list[str] | None:
+        if nodo in terminados:
+            return None
+        if nodo in visitando:
+            return visitando[visitando.index(nodo):] + [nodo]
+        visitando.append(nodo)
+        for siguiente in sorted(dependencias.get(nodo, set())):
+            ciclo = visitar(siguiente)
+            if ciclo:
+                return ciclo
+        visitando.pop()
+        terminados.add(nodo)
+        return None
+
+    for nodo in sorted(dependencias):
+        ciclo = visitar(nodo)
+        if ciclo:
+            return ciclo
+    return None
 
 
 class Escenario:
-    """Las colecciones internas son privadas; hacia afuera se exponen vistas de solo lectura."""
+    """Guarda los recursos y actividades. Los diccionarios son privados:
+    solo se cambian con los métodos de esta clase, que validan antes (encapsulamiento)."""
 
-    def __init__(self, nombre: str, horizonte: Intervalo, semilla: int | None = None,
-                 configuracion: Mapping[str, object] | None = None) -> None:
-        self.nombre = validar_texto(nombre, "nombre")
+    def __init__(self, nombre: str, horizonte: Intervalo, semilla: int | None = None) -> None:
+        if not nombre.strip():
+            raise ErrorValidacion("nombre", "es obligatorio")
+        self.nombre = nombre.strip()
         self.horizonte = horizonte
         self.semilla = semilla
-        self.configuracion = dict(configuracion or {})
         self._recursos: dict[str, Recurso] = {}
         self._actividades: dict[str, Actividad] = {}
 
-    @classmethod
-    def construir(cls, nombre: str, horizonte: Intervalo, recursos: Iterable[Recurso],
-                  actividades: Iterable[Actividad], semilla: int | None = None,
-                  configuracion: Mapping[str, object] | None = None) -> Escenario:
-        """Carga masiva: acepta cualquier orden y reporta todos los errores juntos."""
-        nuevo = cls(nombre, horizonte, semilla, configuracion)
-        errores: list[str] = []
-        for recurso in recursos:
-            if recurso.id in nuevo._recursos:
-                errores.append(f"recurso {recurso.id}: ID duplicado")
-            nuevo._recursos[recurso.id] = recurso
-        for actividad in actividades:
-            if actividad.id in nuevo._actividades:
-                errores.append(f"actividad {actividad.id}: ID duplicado")
-            nuevo._actividades[actividad.id] = actividad
-        for actividad in nuevo._actividades.values():
-            try:
-                nuevo._comprobar_referencias(actividad)
-            except ErrorReferencia as error:
-                errores.append(f"actividad {actividad.id}: {error}")
-        try:
-            nuevo._comprobar_ciclos()
-        except ErrorCicloDependencias as error:
-            errores.append(str(error))
-        if errores:
-            raise ErrorEscenario(errores)
-        return nuevo
+    # ----- Consultas -----
+    def recursos(self) -> list[Recurso]:
+        return sorted(self._recursos.values(), key=lambda r: r.id)
 
-    # --- Consulta -----------------------------------------------------------
-    @property
-    def recursos(self) -> Mapping[str, Recurso]:
-        return MappingProxyType(self._recursos)
+    def actividades(self) -> list[Actividad]:
+        return sorted(self._actividades.values(), key=lambda a: a.id)
 
-    @property
-    def actividades(self) -> Mapping[str, Actividad]:
-        return MappingProxyType(self._actividades)
+    def recurso(self, id: str) -> Recurso:
+        if id not in self._recursos:
+            raise ErrorValidacion("id", f"no existe el recurso {id}")
+        return self._recursos[id]
+
+    def actividad(self, id: str) -> Actividad:
+        if id not in self._actividades:
+            raise ErrorValidacion("id", f"no existe la actividad {id}")
+        return self._actividades[id]
+
+    def existe_recurso(self, id: str) -> bool:
+        return id in self._recursos
+
+    def existe_actividad(self, id: str) -> bool:
+        return id in self._actividades
 
     def recursos_activos(self) -> list[Recurso]:
-        return [r for r in self._recursos.values() if r.activo]
+        return [r for r in self.recursos() if r.activo]
 
     def actividades_pendientes(self) -> list[Actividad]:
-        return [a for a in self._actividades.values() if a.estado is EstadoActividad.PENDIENTE]
+        return [a for a in self.actividades() if a.estado == EstadoActividad.PENDIENTE]
 
     def copia(self) -> Escenario:
-        """Copia independiente. Basta copiar los diccionarios: las entidades son inmutables."""
-        otra = Escenario(self.nombre, self.horizonte, self.semilla, self.configuracion)
-        otra._recursos = dict(self._recursos)
-        otra._actividades = dict(self._actividades)
-        return otra
+        """Copia independiente: lo que se cambie después no afecta a la copia."""
+        return copy.deepcopy(self)
 
-    # --- Recursos -----------------------------------------------------------
+    # ----- Recursos -----
     def agregar_recurso(self, recurso: Recurso) -> None:
         if recurso.id in self._recursos:
-            raise ErrorIdDuplicado(recurso.id)
+            raise ErrorValidacion("id", f"ID duplicado ({recurso.id})")
         self._recursos[recurso.id] = recurso
 
-    def actualizar_recurso(self, recurso: Recurso) -> None:
-        self._exigir(self._recursos, recurso.id, "el recurso")
+    def editar_recurso(self, recurso: Recurso) -> None:
+        self.recurso(recurso.id)  # falla si no existe
         self._recursos[recurso.id] = recurso
 
-    def desactivar_recurso(self, recurso_id: str) -> None:
-        self._exigir(self._recursos, recurso_id, "el recurso")
-        self._recursos[recurso_id] = self._recursos[recurso_id].desactivado()
+    def desactivar_recurso(self, id: str) -> None:
+        self.recurso(id).activo = False
 
-    # --- Actividades --------------------------------------------------------
+    # ----- Actividades -----
     def agregar_actividad(self, actividad: Actividad) -> None:
         if actividad.id in self._actividades:
-            raise ErrorIdDuplicado(actividad.id)
-        self._guardar_actividad(actividad)
+            raise ErrorValidacion("id", f"ID duplicado ({actividad.id})")
+        self._revisar_dependencias(actividad)
+        self._actividades[actividad.id] = actividad
 
-    def actualizar_actividad(self, actividad: Actividad) -> None:
-        self._exigir(self._actividades, actividad.id, "la actividad")
-        self._guardar_actividad(actividad)
+    def editar_actividad(self, actividad: Actividad) -> None:
+        self.actividad(actividad.id)  # falla si no existe
+        self._revisar_dependencias(actividad)
+        self._actividades[actividad.id] = actividad
 
-    def eliminar_actividad(self, actividad_id: str) -> None:
-        self._exigir(self._actividades, actividad_id, "la actividad")
-        actividad = self._actividades[actividad_id]
-        if actividad.estado is not EstadoActividad.PENDIENTE:
-            raise ErrorOperacion(
-                f"Solo se eliminan actividades pendientes; {actividad_id} está {actividad.estado}")
-        dependientes = sorted(a.id for a in self._actividades.values() if actividad_id in a.dependencias)
+    def eliminar_actividad(self, id: str) -> None:
+        actividad = self.actividad(id)
+        if actividad.estado != EstadoActividad.PENDIENTE:
+            raise ErrorOperacion(f"Solo se eliminan actividades pendientes; {id} está {actividad.estado.value}")
+        dependientes = sorted(a.id for a in self._actividades.values() if id in a.dependencias)
         if dependientes:
-            raise ErrorOperacion(
-                f"No se puede eliminar {actividad_id}: dependen de ella {', '.join(dependientes)}")
-        del self._actividades[actividad_id]
+            raise ErrorOperacion(f"No se puede eliminar {id}: dependen de ella {', '.join(dependientes)}")
+        del self._actividades[id]
 
-    # --- Invariantes --------------------------------------------------------
-    def _guardar_actividad(self, actividad: Actividad) -> None:
-        self._comprobar_ciclos(actividad)
-        self._comprobar_referencias(actividad)
-        self._actividades[actividad.id] = actividad  # solo si todo lo anterior pasó
-
-    def _comprobar_referencias(self, actividad: Actividad) -> None:
-        faltantes = sorted(actividad.dependencias - self._actividades.keys())
-        if faltantes:
-            raise ErrorReferencia("dependencias", f"no existen: {', '.join(faltantes)}")
-
-    def _comprobar_ciclos(self, candidata: Actividad | None = None) -> None:
+    def _revisar_dependencias(self, actividad: Actividad) -> None:
+        """Las dependencias deben existir y no pueden formar un ciclo."""
+        faltan = sorted(d for d in actividad.dependencias if d not in self._actividades)
+        if faltan:
+            raise ErrorValidacion("dependencias", f"no existen: {', '.join(faltan)}")
         grafo = {a.id: a.dependencias for a in self._actividades.values()}
-        if candidata is not None:
-            grafo[candidata.id] = candidata.dependencias
+        grafo[actividad.id] = actividad.dependencias
         ciclo = buscar_ciclo(grafo)
         if ciclo:
-            raise ErrorCicloDependencias(ciclo)
-
-    @staticmethod
-    def _exigir(coleccion: Mapping[str, object], identificador: str, clase: str) -> None:
-        if identificador not in coleccion:
-            raise ErrorReferencia("id", f"no existe {clase} {identificador}")
-
-
-def exigir_planificable(escenario: Escenario | None) -> Escenario:
-    """Precondición común a todos los algoritmos."""
-    if escenario is None:
-        raise ErrorOperacion("Debe cargar o generar un escenario")
-    if not escenario.recursos_activos():
-        raise ErrorOperacion("El escenario no tiene recursos activos")
-    if not escenario.actividades_pendientes():
-        raise ErrorOperacion("El escenario no tiene actividades pendientes")
-    return escenario
+            raise ErrorValidacion("dependencias", "se forma un ciclo: " + " → ".join(ciclo))

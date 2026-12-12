@@ -1,38 +1,33 @@
-"""Versiones imperativas de tres operaciones, para compararlas con las funcionales.
+"""Las mismas tres operaciones escritas de forma imperativa: ciclos y variables que cambian.
 
-Usan bucles, acumuladores que cambian de valor y listas mutables. Esa mutación es local:
-no sale de la función ni altera la entrada, por eso el resultado es equivalente.
-"""
+La lista o diccionario que se modifica se crea dentro de la función, así que no se cambia
+la entrada. Por eso el resultado es igual al de la versión funcional."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-
-from motorx7.dominio import Actividad, Prioridad, Recurso
+from motorx7.dominio import Actividad, Recurso
 
 
-def filtrar_activos(recursos: Iterable[Recurso]) -> tuple[Recurso, ...]:
+def recursos_activos(recursos: list[Recurso]) -> list[Recurso]:
     activos = []
     for recurso in recursos:
         if recurso.activo:
             activos.append(recurso)
-    return tuple(activos)
+    return activos
 
 
-def sumar_costos(costos: Iterable[float]) -> float:
+def costo_total(costos: list[float]) -> float:
     total = 0
     for costo in costos:
         total += costo
     return total
 
 
-def agrupar_por_prioridad(actividades: Iterable[Actividad]) -> dict[Prioridad, tuple[str, ...]]:
-    grupos: dict[Prioridad, list[str]] = {}
-    for prioridad in Prioridad:
-        grupos[prioridad] = []
+def actividades_por_prioridad(actividades: list[Actividad]) -> dict[str, list[str]]:
+    grupos: dict[str, list[str]] = {}
     for actividad in actividades:
-        grupos[actividad.prioridad].append(actividad.id)
-    resultado = {}
-    for prioridad, ids in grupos.items():
-        resultado[prioridad] = tuple(ids)
-    return resultado
+        clave = actividad.prioridad.value
+        if clave not in grupos:
+            grupos[clave] = []
+        grupos[clave].append(actividad.id)
+    return grupos

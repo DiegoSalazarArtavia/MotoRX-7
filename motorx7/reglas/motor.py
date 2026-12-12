@@ -1,38 +1,40 @@
-"""Motor de reglas: aplica cualquier conjunto de reglas e informa, sin tocar el plan."""
+"""Motor de reglas. Revisa un plan y devuelve un informe. No cambia el plan."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from motorx7.dominio import ErrorValidacion, Escenario, Informe, Planificacion, Retraso
 
-from motorx7.dominio import ErrorValidacion, Escenario, Informe, Planificacion, Retraso, minutos_entre
-
-from .base import BaseHechos, Regla
+from .regla import Regla
 from .restricciones import reglas_obligatorias
 
 
-def calcular_retrasos(escenario: Escenario, plan: Planificacion) -> tuple[Retraso, ...]:
-    return tuple(
-        Retraso(s.actividad_id, minutos_entre(a.fecha_limite, s.fin))
-        for s in plan.asignaciones
-        if (a := escenario.actividades.get(s.actividad_id)) is not None and s.fin > a.fecha_limite)
+def calcular_retrasos(escenario: Escenario, plan: Planificacion) -> list[Retraso]:
+    retrasos = []
+    for s in plan.asignaciones:
+        if escenario.existe_actividad(s.actividad_id):
+            limite = escenario.actividad(s.actividad_id).fecha_limite
+            if s.fin > limite:
+                retrasos.append(Retraso(s.actividad_id, int((s.fin - limite).total_seconds() // 60)))
+    return retrasos
 
 
 class MotorReglas:
-    def __init__(self, reglas: Iterable[Regla] | None = None) -> None:
-        self._reglas = tuple(reglas) if reglas is not None else reglas_obligatorias()
-        codigos = [r.codigo for r in self._reglas]
-        if len(set(codigos)) != len(codigos):
-            raise ErrorValidacion("reglas", "hay códigos de regla repetidos")
+    """Aplica una lista de reglas. Para agregar una regla nueva no hay que cambiar esta clase."""
+
+    def __init__(self, reglas: list[Regla] | None = None) -> None:
+        self._reglas = list(reglas) if reglas is not None else reglas_obligatorias()
 
     @property
-    def reglas(self) -> tuple[Regla, ...]:
-        return self._reglas
+    def reglas(self) -> list[Regla]:
+        return list(self._reglas)
 
-    def con_regla(self, nueva: Regla) -> MotorReglas:
-        """Extensión sin reescritura: devuelve otro motor y deja intacto el actual."""
-        return MotorReglas((*self._reglas, nueva))
+    def agregar_regla(self, regla: Regla) -> None:
+        if any(r.codigo == regla.codigo for r in self._reglas):
+            raise ErrorValidacion("codigo", f"ya existe una regla {regla.codigo}")
+        self._reglas.append(regla)
 
     def validar(self, escenario: Escenario, plan: Planificacion) -> Informe:
-        hechos = BaseHechos(escenario, plan)
-        incidencias = tuple(i for r in self._reglas for i in r.evaluar(hechos))
+        incidencias = []
+        for regla in self._reglas:
+            incidencias.extend(regla.evaluar(escenario, plan))
         return Informe(incidencias, calcular_retrasos(escenario, plan))
